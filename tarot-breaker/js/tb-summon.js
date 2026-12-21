@@ -10,7 +10,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const pameraImage = root.querySelector('[data-pamera-image]');
 
   if (!card || !status || !pameraImage) {
-    alert('必要な要素が見つかりませんでした。');
+    console.warn('[TAROT BREAKER] Pamera summon: required elements are missing.');
     return;
   }
 
@@ -19,31 +19,31 @@ document.addEventListener('DOMContentLoaded', () => {
       key: 'fool',
       name: '愚者',
       image: './img/pamera/cards/pamera-fool.webp',
-      url: './projects/pamera/fool.html'
+      url: './projects/pamera.html'
     },
     {
       key: 'magician',
       name: '魔術師',
       image: './img/pamera/cards/pamera-magician.webp',
-      url: './projects/pamera/magician.html'
+      url: './projects/pamera.html'
     },
     {
       key: 'high-priestess',
       name: '女教皇',
       image: './img/pamera/cards/pamera-high-priestess.webp',
-      url: './projects/pamera/high-priestess.html'
+      url: './projects/pamera.html'
     },
     {
       key: 'empress',
       name: '女帝',
       image: './img/pamera/cards/pamera-empress.webp',
-      url: './projects/pamera/empress.html'
+      url: './projects/pamera.html'
     },
     {
       key: 'emperor',
       name: '皇帝',
       image: './img/pamera/cards/pamera-emperor.webp',
-      url: './projects/pamera/emperor.html'
+      url: './projects/pamera.html'
     }
   ];
 
@@ -129,7 +129,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // イベント登録
   card.addEventListener('click', onCardAction, { passive: false });
-  card.addEventListener('pointerup', onCardAction, { passive: false });
 
   card.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' || event.key === ' ') {
