@@ -9,7 +9,10 @@ document.addEventListener('DOMContentLoaded', () => {
     root.querySelector('.tb-summon-status');
   const pameraImage = root.querySelector('[data-pamera-image]');
 
-  if (!card || !status || !pameraImage) {
+  const name = root.querySelector('[data-summon-name]');
+  const front = card?.querySelector('.tb-arcana-face--front');
+
+  if (!card || !status || !pameraImage || !name || !front) {
     console.warn('[TAROT BREAKER] Pamera summon: required elements are missing.');
     return;
   }
@@ -47,92 +50,140 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   ];
 
-  // --- 追加: 画像のプリロード（遅延防止） ---
-  PAMERA_MEMBERS.forEach(member => {
-    const img = new Image();
-    img.src = member.image;
-  });
-
-  let revealedMember = null;
-  let locked = false;
-
-  const setStatus = (message) => {
-    status.textContent = message;
+  const MESSAGES = {
+    idle: '待機中：カードに触れると、Pameraとの接続が始まります。',
+    revealed: '接続完了：もう一度カードに触れると、裏に戻して引き直せます。'
   };
+  const IMAGE_TIMEOUT_MS = 10000;
+  const MOTION_TIMEOUT_MARGIN_MS = 100;
 
-  const pickRandomMember = () => {
-    const index = Math.floor(Math.random() * PAMERA_MEMBERS.length);
-    return PAMERA_MEMBERS[index];
-  };
+  let state = 'idle';
+  let lastMember = null;
+  let operation = null;
 
-  const revealMember = () => {
-    const pick = pickRandomMember();
-    revealedMember = pick;
+  function setState(next) {
+    state = next;
+    root.dataset.state = next;
+    card.dataset.phase = next;
+    card.dataset.flip = String(next === 'revealing' || next === 'revealed');
+    if (next === 'idle' || next === 'revealed') {
+      card.removeAttribute('aria-disabled');
+    } else {
+      card.setAttribute('aria-disabled', 'true');
+    }
+  }
 
-    // 1. 画像情報をセットし、透明度を戻す
-    pameraImage.src = pick.image;
-    pameraImage.alt = `Pamera ${pick.name}`;
-    pameraImage.style.opacity = '1';
+  function clearResult() {
+    name.textContent = '';
+    status.textContent = MESSAGES.idle;
+  }
 
-    // 2. セットが完了してからめくるアニメーションを開始
-    root.dataset.state = 'revealed';
-    card.dataset.phase = 'revealed';
-    card.dataset.flip = 'true';
-    card.dataset.linkReady = 'true';
+  function resetToIdle() {
+    setState('idle');
+    pameraImage.removeAttribute('src');
+    clearResult();
+  }
 
-    setStatus('接続完了：もう一度カードに触れると、その存在のページへ進みます。');
-  };
+  async function withDeadline(promise, signal, duration, onTimeout) {
+    let timer;
+    let abort;
+    try {
+      await Promise.race([
+        promise,
+        new Promise((resolve, reject) => {
+          abort = () => reject(signal.reason);
+          signal.addEventListener('abort', abort, { once: true });
+          timer = window.setTimeout(() => {
+            if (onTimeout) reject(onTimeout);
+            else resolve();
+          }, duration);
+        })
+      ]);
+      signal.throwIfAborted();
+    } finally {
+      window.clearTimeout(timer);
+      signal.removeEventListener('abort', abort);
+    }
+  }
 
-  const navigateToMember = () => {
-    if (!revealedMember) return;
-    window.location.href = revealedMember.url;
-  };
+  async function flip(next, signal) {
+    // Commit the current face style before changing it so a transition can start.
+    getComputedStyle(front).opacity;
+    setState(next);
+    getComputedStyle(front).opacity;
 
-  const onCardAction = (event) => {
-    if (event) {
+    const animations = [
+      ...front.getAnimations().filter(animation => animation.transitionProperty === 'opacity'),
+      ...card.getAnimations().filter(animation => animation.animationName === 'tb-summon-burst')
+    ];
+    if (!animations.length) return;
+    const duration = Math.max(...animations.map(animation => animation.effect.getComputedTiming().endTime));
+    await withDeadline(
+      Promise.all(animations.map(animation => animation.finished)),
+      signal,
+      duration + MOTION_TIMEOUT_MARGIN_MS
+    );
+  }
+
+  async function onCardAction() {
+    if (operation || (state !== 'idle' && state !== 'revealed')) return;
+    const currentOperation = new AbortController();
+    const { signal } = currentOperation;
+    operation = currentOperation;
+
+    try {
+      if (state === 'revealed') {
+        clearResult();
+        await flip('resetting', signal);
+        signal.throwIfAborted();
+        resetToIdle();
+        return;
+      }
+
+      setState('loading');
+      const candidates = PAMERA_MEMBERS.filter(member => member !== lastMember);
+      const member = candidates[Math.floor(Math.random() * candidates.length)];
+      pameraImage.src = member.image;
+      await withDeadline(
+        pameraImage.decode(),
+        signal,
+        IMAGE_TIMEOUT_MS,
+        new Error(`Image loading timed out: ${member.image}`)
+      );
+
+      await flip('revealing', signal);
+      signal.throwIfAborted();
+      pameraImage.alt = `Pamera ${member.name}`;
+      name.textContent = member.name;
+      status.textContent = MESSAGES.revealed;
+      lastMember = member;
+      setState('revealed');
+    } catch (error) {
+      if (!signal.aborted) {
+        console.warn('[TAROT BREAKER] Pamera summon: could not complete the action.', error);
+        resetToIdle();
+      }
+    } finally {
+      if (operation === currentOperation) operation = null;
+    }
+  }
+
+  function abortPendingAction() {
+    if (!operation) return;
+    operation.abort();
+    operation = null;
+    resetToIdle();
+  }
+
+  resetToIdle();
+  card.addEventListener('click', onCardAction);
+  card.addEventListener('keydown', event => {
+    if ((event.key === 'Enter' || event.key === ' ') && (event.repeat || operation)) {
       event.preventDefault();
-      event.stopPropagation();
     }
-
-    if (locked) return;
-    locked = true;
-
-    const isFlipped = card.dataset.flip === 'true';
-    const linkReady = card.dataset.linkReady === 'true';
-
-    if (!isFlipped) {
-      revealMember();
-      window.setTimeout(() => {
-        locked = false;
-      }, 500); // めくる時間に合わせて調整
-      return;
-    }
-
-    if (linkReady) {
-      navigateToMember();
-      return;
-    }
-
-    locked = false;
-  };
-
-  // --- 初期化処理 ---
-  // HTML側で書かれている可能性のある初期画像をクリアして隠す
-  pameraImage.src = ''; 
-  pameraImage.style.opacity = '0'; 
-  pameraImage.style.transition = 'opacity 0.2s ease'; // 出現時になめらかにする場合
-
-  card.dataset.phase = 'idle';
-  card.dataset.flip = 'false';
-  card.dataset.linkReady = 'false';
-  setStatus('待機中：カードに触れると、Pameraとの接続が始まります。');
-
-  // イベント登録
-  card.addEventListener('click', onCardAction, { passive: false });
-
-  card.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      onCardAction(event);
-    }
+  });
+  window.addEventListener('pagehide', abortPendingAction);
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) abortPendingAction();
   });
 });
