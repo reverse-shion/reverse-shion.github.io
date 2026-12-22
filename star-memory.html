@@ -1293,7 +1293,7 @@
 
       const isCore = gate.classList.contains("gate-core");
       document.body.classList.add(isCore ? "core-transition-active" : "page-fade-out");
-      const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : (isCore ? 1700 : 860);
+      const delay = isCore ? 1700 : 860;
       gateTimer = window.setTimeout(() => {
         window.location.assign(dest);
       }, delay);
@@ -1303,18 +1303,22 @@
       document.querySelectorAll("a.crystal-gate").forEach((gate) => {
         gate.addEventListener("click", (event) => {
           if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          if (!navigating && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
           event.preventDefault();
           activateGate(gate);
         });
       });
     }
 
-    window.addEventListener("pageshow", () => {
+    function resetGateTransition() {
       if (gateTimer !== null) window.clearTimeout(gateTimer);
       gateTimer = null;
       navigating = false;
       document.body.classList.remove("page-fade-out", "core-transition-active");
-    });
+    }
+
+    window.addEventListener("pagehide", resetGateTransition);
+    window.addEventListener("pageshow", resetGateTransition);
 
     document.addEventListener("DOMContentLoaded", () => {
       createStars(92);
