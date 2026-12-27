@@ -120,11 +120,28 @@
     return pool[Math.floor(Math.random() * pool.length)];
   }
 
+  // 物語の始まりの画像は、そのセクションが近づいたとき（または配信開始時）に読み込む
+  var stageLoaded = false;
+  function loadStage() {
+    if (stageLoaded) return;
+    stageLoaded = true;
+    $$('#tb-stage-night img[data-src]').forEach(function (im) { im.src = im.getAttribute('data-src'); im.removeAttribute('data-src'); });
+  }
+  var nightSec = $('#tb-stage-night');
+  if (nightSec && 'IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (ents) {
+      if (ents.some(function (en) { return en.isIntersecting; })) { loadStage(); io.disconnect(); }
+    }, { threshold: 0.3 });
+    io.observe(nightSec);
+  } else {
+    loadStage();
+  }
+
   var actions = {
     onOpenSkip: function () { var t = $('#top'); if (t) t.classList.add('tb-open-skip'); },
     toggleMenu: function () { st.menuOpen = !st.menuOpen; },
     closeMenu: function () { st.menuOpen = false; },
-    onGlitch: function () { st.glitch = true; st.chanted = false; st.chantSkip = false; Sound.playNight(); },
+    onGlitch: function () { loadStage(); st.glitch = true; st.chanted = false; st.chantSkip = false; Sound.playNight(); },
     onChant: function () { st.chanted = true; Sound.playChant(); },
     onSkip: function () { Sound._stopSound(); st.chanted = true; st.chantSkip = true; },
     resetNight: function () { Sound._stopSound(); st.glitch = false; st.chanted = false; st.chantSkip = false; },
