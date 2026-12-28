@@ -156,10 +156,13 @@ a{color:#CFC8FF}a:hover{color:#FFFFFF}
 /* ---- しおぽん案内（第3段階） ---- */
 .tb-rail{position:absolute;left:0;top:30px;bottom:0;width:70px;z-index:30;pointer-events:none;display:flex;flex-direction:column;justify-content:flex-end}
 .tb-pon{position:sticky;bottom:22px;pointer-events:auto;margin-left:4px;width:56px;height:56px}
-/* 自由エリアに入ったら現れる（next.js が tb-pon-on を付け外し）。現れる前は押せない */
-.tb-pon{opacity:0;visibility:hidden;transform:scale(0.3);transition:opacity .3s ease,transform .45s cubic-bezier(.2,1.4,.4,1),visibility 0s linear .45s}
-.tb-pon.tb-pon-on{opacity:1;visibility:visible;transform:none;transition:opacity .3s ease,transform .45s cubic-bezier(.2,1.4,.4,1),visibility 0s}
-.tb-ponbtn{position:relative;display:block;width:56px;height:56px;padding:0;border:1.5px solid rgba(233,199,122,0.95);border-radius:50%;overflow:hidden;background:#0E1234;cursor:pointer;box-shadow:0 0 0 3px rgba(14,18,52,0.6),0 0 16px rgba(255,214,140,0.55)}
+/* 自由エリアに入ったら現れる（next.js が tb-pon-on を付け外し）。押せる大きさ（56px）は変えず、中の絵だけが現れる。現れ終わるまで押せない（tb-pon-ready） */
+.tb-pon{visibility:hidden;pointer-events:none}
+.tb-pon.tb-pon-on{visibility:visible}
+.tb-pon.tb-pon-ready{pointer-events:auto}
+.tb-ponbtn{position:relative;display:block;width:56px;height:56px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer}
+.tb-pring{position:absolute;inset:0;border:1.5px solid rgba(233,199,122,0.95);border-radius:50%;overflow:hidden;background:#0E1234;box-shadow:0 0 0 3px rgba(14,18,52,0.6),0 0 16px rgba(255,214,140,0.55);opacity:0;transform:scale(0.3);transition:opacity .3s ease,transform .45s cubic-bezier(.2,1.4,.4,1)}
+.tb-pon-on .tb-pring{opacity:1;transform:none}
 .tb-pface,.tb-pface img{position:absolute;inset:0;display:block;width:100%;height:100%}
 .tb-pface img[hidden]{display:none}
 .tb-bubble{position:absolute;left:0;bottom:68px;width:318px;padding:12px 40px 14px 14px;box-sizing:border-box;border-radius:14px;background:rgba(14,18,52,0.92);border:1px solid rgba(233,199,122,0.7);box-shadow:0 8px 24px rgba(0,0,0,0.45);animation:tbBub .25s ease-out both}
@@ -181,4 +184,4 @@ a{color:#CFC8FF}a:hover{color:#FFFFFF}
 /* 待機中のボタン（スキップは文字を変えず薄くする） */
 [aria-busy="true"]{opacity:0.6}
 .tb-ponbtn[aria-busy="true"]{opacity:1}
-@media (prefers-reduced-motion: reduce){.tb-spark{display:none}.tb-pon{transform:none;transition:none}.tb-talk,.tb-bubble{animation:none!important}}
+@media (prefers-reduced-motion: reduce){.tb-spark{display:none}.tb-pring{transform:none;transition:none}.tb-talk,.tb-bubble{animation:none!important}}

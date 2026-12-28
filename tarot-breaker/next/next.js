@@ -107,7 +107,8 @@
 
     var front = $('#tb-pamera-front');
     if (front) {
-      if (st.revealed && (front.getAttribute('src') || '').split('?')[0] !== M[st.idx][1]) front.src = M[st.idx][1];
+      // 読み込めたURL（読み直したときは読み直したURL）をそのまま使う。読めなかったときは表の絵を出さない
+      if (st.revealed && st.faceSrc && front.src !== new URL(st.faceSrc, location.href).href) front.src = st.faceSrc;
       var faceOk = st.revealed && front.complete && front.naturalWidth > 0;
       front.alt = faceOk ? M[st.idx][2] + '（' + M[st.idx][0] + '）' : '';
       front.style.opacity = faceOk ? '1' : '0';
@@ -238,9 +239,10 @@
     if (btn) btn.setAttribute('aria-busy', 'true');
     var im = new Image(), tries = 0;
     var ready = new Promise(function (res) {
-      im.onload = res;
-      im.onerror = function () { if (++tries >= 2) { res(); return; } setTimeout(function () { im.src = M[i][1] + '?r=' + Date.now(); }, 400); };
+      im.onload = function () { if (token === cardToken) st.faceSrc = im.src; res(); };
+      im.onerror = function () { if (++tries >= 2) { if (token === cardToken) st.faceSrc = null; res(); return; } setTimeout(function () { im.src = M[i][1] + '?r=' + Date.now(); }, 400); };
     });
+    st.faceSrc = M[i][1];
     im.src = M[i][1];
     Promise.race([ready, timeout(8000)]).then(function () {
       if (token !== cardToken) return;
@@ -278,7 +280,7 @@
     resetNight: function () { cancelWait(); Sound._stopSound(); st.glitch = false; st.chanted = false; st.chantSkip = false; },
     drawScene: function () { var i = pick(SC.length, st.lastScene); st.scene = i; st.lastScene = i; },
     onCard: function (el) {
-      if (st.revealed) { cardToken++; st.revealed = false; return; }
+      if (st.revealed) { cardToken++; st.revealed = false; st.faceSrc = null; return; }
       if (el && el.getAttribute('aria-busy') === 'true') return;
       revealCard(el, pick(M.length, st.last));
     }
@@ -296,10 +298,7 @@
   var frontImg = $('#tb-pamera-front');
   if (frontImg) {
     frontImg.addEventListener('load', function () { render(); });
-    frontImg.addEventListener('error', function retry() {
-      frontImg.removeEventListener('error', retry);
-      if (st.revealed) setTimeout(function () { frontImg.src = M[st.idx][1] + '?r=' + Date.now(); }, 400);
-    });
+
   }
 
   var row = $('[data-charrow]');
@@ -331,7 +330,11 @@
     try { n = (window.localStorage.getItem('sv_user_name') || '').trim(); } catch (e) {}
     n = n.replace(/(さん|さま|様|ちゃん|くん|君)$/, '').trim();
     if (!n || /^(ゲスト|guest)$/i.test(n)) return 'きみ';
-    return n.length > 12 ? n.slice(0, 12) : n;
+    // 見た目の1文字（絵文字を含む）単位で12文字まで
+    var chars;
+    try { chars = Array.from(new Intl.Segmenter('ja', { granularity: 'grapheme' }).segment(n), function (x) { return x.segment; }); }
+    catch (e) { chars = Array.from(n); }
+    return chars.length > 12 ? chars.slice(0, 12).join('') : n;
   }
 
   var PP = './img/shiopon/';
@@ -340,7 +343,16 @@
     L: {}, mood: 'neutral', open: false, sec: null, last: null, mouthTimer: null
   };
   $$('[data-pl]').forEach(function (im) { pon.L[im.getAttribute('data-pl')] = im; });
-  var ponReduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var ponMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var ponReduce = !!(ponMQ && ponMQ.matches);
+  // 閲覧中に「動きを減らす」を切り替えても追従する
+  if (ponMQ) {
+    var onMQ = function () {
+      ponReduce = ponMQ.matches;
+      if (ponReduce) { clearInterval(pon.mouthTimer); setMood(pon.mood); if (ponWrap && ponWrap.classList.contains('tb-pon-on')) ponWrap.classList.add('tb-pon-ready'); }
+    };
+    if (ponMQ.addEventListener) ponMQ.addEventListener('change', onMQ); else if (ponMQ.addListener) ponMQ.addListener(onMQ);
+  }
   var happy = function (m) { return m === 'smile' || m === 'excited'; };
 
   function layer(name, file) {
@@ -370,7 +382,7 @@
     pon.mouthTimer = setInterval(function () {
       if (Date.now() > until) { clearInterval(pon.mouthTimer); layer('mouth', mouthRest(pon.mood)); return; }
       layer('mouth', seq[i++ % 3]);
-    }, 110);
+    }, 120);
     if (pon.btn) { pon.btn.classList.remove('tb-talk'); void pon.btn.offsetWidth; pon.btn.classList.add('tb-talk'); }
   }
 
@@ -383,14 +395,14 @@
       setTimeout(function () { layer('eyes', 'eyes_half.webp');
         setTimeout(function () { layer('eyes', eyesOpen(pon.mood)); }, 40); }, 40); }, 40);
   }
+  // 既存しおぽんと同じ：耳を上げて140ms後に通常の位置へ戻す（笑顔のときも同じ）
   function earPyon() {
-    if (happy(pon.mood)) return;
     layer('ear', 'ear_up.webp'); layer('shadow', 'shadow_up.webp');
-    setTimeout(function () { if (!happy(pon.mood)) { layer('ear', 'ear_neutral.webp'); layer('shadow', 'shadow_base.webp'); } }, 140);
+    setTimeout(function () { layer('ear', 'ear_neutral.webp'); layer('shadow', 'shadow_base.webp'); }, 140);
   }
-  if (!ponReduce && pon.btn) {
-    (function loopB() { setTimeout(function () { blink(); loopB(); }, rnd(4000, 7000)); })();
-    (function loopE() { setTimeout(function () { earPyon(); loopE(); }, rnd(5000, 9000)); })();
+  if (pon.btn) {
+    (function loopB() { setTimeout(function () { if (!ponReduce) blink(); loopB(); }, rnd(4000, 7000)); })();
+    (function loopE() { setTimeout(function () { if (!ponReduce) earPyon(); loopE(); }, rnd(5000, 9000)); })();
   }
 
   // 表情のパーツは、自由エリアが近づいたら先に読み込んでおく
@@ -405,7 +417,8 @@
     var line = PON_LINES[sec] || PON_LINES.enter;
     pon.sec = sec; pon.open = true; pon.shownAt = Date.now();
     setMood(line[0]);
-    var txt = line[1].replace(/\{name\}/g, ponName());
+    var nm = ponName();
+    var txt = line[1].replace(/\{name\}/g, function () { return nm; });
     if (pon.text) pon.text.textContent = txt;
     if (pon.box) pon.box.hidden = false;
     talk(txt.replace(/\s/g, '').length);
@@ -427,11 +440,20 @@
   // セクションが変わったら自動で話す。閉じたあとは、次のセクションに入るまで勝手に開かない
   // 一つの台詞は最低2.5秒は出しておく（区切りと01が近いため。速くスクロールしてもちらつかない）
   var PON_MIN_MS = 2500, ponWait = null;
-  var ponWrap = $('.tb-pon');
+  var ponWrap = $('.tb-pon'), ponReadyT = null;
+  // 現れ終わってから押せるようにする（現れる途中の透明・小さい状態では押せない）
+  function ponVisible(on) {
+    if (!ponWrap) return;
+    if (on === ponWrap.classList.contains('tb-pon-on')) return;
+    clearTimeout(ponReadyT);
+    ponWrap.classList.toggle('tb-pon-on', on);
+    ponWrap.classList.remove('tb-pon-ready');
+    if (on) ponReadyT = setTimeout(function () { ponWrap.classList.add('tb-pon-ready'); }, ponReduce ? 0 : 480);
+  }
   function ponCheck() {
     var sec = ponCurSec();
     if (sec) ponPreload();
-    if (ponWrap) ponWrap.classList.toggle('tb-pon-on', !!sec);
+    ponVisible(!!sec);
     if (sec === pon.last) return;
     if (sec && pon.open && pon.shownAt) {
       var rest = PON_MIN_MS - (Date.now() - pon.shownAt);
@@ -449,13 +471,20 @@
     window.addEventListener('resize', ponCheck);
     ponCheck();
   }
+  // 読者が閉じたとき：待っている切り替えも取り消し、今いるセクションでは閉じたままにする
+  function ponUserClose() {
+    clearTimeout(ponWait);
+    pon.last = ponCurSec() || pon.last;
+    ponHide();
+  }
   actions.onPon = function () {
-    if (pon.open) { ponHide(); return; }
+    if (pon.open) { ponUserClose(); return; }
+    clearTimeout(ponWait);
     var sec = ponCurSec() || pon.last || 'enter';
     pon.last = sec;
     ponShow(sec);
   };
-  actions.ponClose = function () { ponHide(); };
+  actions.ponClose = function () { ponUserClose(); };
 
   // 2回目以降の訪問、または「動きを減らす」設定ではオープニングを出さない
   try {
