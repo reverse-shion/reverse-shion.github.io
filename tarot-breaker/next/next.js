@@ -5,12 +5,30 @@
 (function () {
   'use strict';
 
+  // Pamera：カード番号順。正式名称は Notion「07｜Pamera」の22柱の表に合わせる
   const M = [
         ['愚者', './img/pamera-fool.webp', '風初のアレノン'],
         ['魔術師', './img/pamera-magician-full.webp', '起鍵のベルキス'],
         ['女教皇', './img/pamera-high-priestess.webp', '静秘のヴィメル'],
         ['女帝', './img/pamera-empress.webp', '花環のダリエル'],
-        ['皇帝', './img/pamera-emperor.webp', '王座のヘザロン']
+        ['皇帝', './img/pamera-emperor.webp', '王座のヘザロン'],
+        ['教皇', './img/pamera-hierophant.webp', '継導のヴァレン'],
+        ['恋人', './img/pamera-lovers.webp', '双響のザイン'],
+        ['戦車', './img/pamera-chariot.webp', '装星のケセロン'],
+        ['力', './img/pamera-strength.webp', '獅心のテオリス'],
+        ['隠者', './img/pamera-hermit.webp', '夜灯のヨディル'],
+        ['運命の輪', './img/pamera-wheel-of-fortune.webp', '巡環のカフィエル'],
+        ['正義', './img/pamera-justice.webp', '衡律のラメドル'],
+        ['吊るされた男', './img/pamera-hanged-man.webp', '逆観のメーヴェン'],
+        ['死神', './img/pamera-death.webp', '終新のヌヴェリス'],
+        ['節制', './img/pamera-temperance.webp', '調流のサメリュン'],
+        ['悪魔', './img/pamera-devil.webp', '縛欲のアイノク'],
+        ['塔', './img/pamera-tower.webp', '断雷のペルガス'],
+        ['星', './img/pamera-star.webp', '星祈のツァリエル'],
+        ['月', './img/pamera-moon.webp', '幻汐のコフェル'],
+        ['太陽', './img/pamera-sun.webp', '輝命のレシオン'],
+        ['審判', './img/pamera-judgement.webp', '呼醒のシェルム']
+        // 21 世界（全環のタヴィオル）は絵がそろってから追加する
       ];
   const N = 'https://ncode.syosetu.com/n8578lq/';
   const SC = [
@@ -284,6 +302,8 @@
     onCard: function (el) {
       if (st.revealed) { cardToken++; st.revealed = false; st.faceSrc = null; return; }
       if (el && el.getAttribute('aria-busy') === 'true') return;
+      // カードを引いたら、読者の目はカードへ。しおぽんの吹き出しは閉じる（このセクションでは閉じたまま。しおぽんを押せばまた開く）
+      if (pon.open) ponUserClose();
       revealCard(el, pick(M.length, st.last));
     }
   };
