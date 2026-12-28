@@ -38,46 +38,58 @@
         { card: 'THREE OF CUPS', cardJa: 'カップの3', quote: '星の形をした人参の上に、雫が落ちた。', source: '第49話『湯気の向こうのあなた』', ep: '第49話', href: N + '49/' }
       ];
 
+  // 音は「詠唱を始める」を押したときの、シオリエルの曲のイントロだけ（作者提供『星がその名を呼ぶとき ― SHIORIEL ―』の冒頭14.6秒）
+  // ほかの場面では音を出さない。iPhoneの制約のため、タップの中で音の準備（unlock）をしてから、読み込めた時点で鳴らす
+  var SONG_URL = './audio/shioriel-intro.mp3';
   var Sound = {
-    _bells: function (events) {
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-      const ac = this._ac || (this._ac = new AC()); if (ac.state === 'suspended') ac.resume();
-      if (this._out) { try { this._out.disconnect(); } catch (e) {} } const out = ac.createGain(); out.gain.value = 0.5; out.connect(ac.destination); this._out = out;
-      const dl = ac.createDelay(); dl.delayTime.value = 0.28; const fb = ac.createGain(); fb.gain.value = 0.35;
-      dl.connect(fb); fb.connect(dl); dl.connect(out);
-      events.forEach(([t, f, len, vol]) => {
-        [[1, 1], [2.76, 0.25], [5.4, 0.08]].forEach(([m, a]) => {
-          const o = ac.createOscillator(); const g = ac.createGain();
-          o.type = 'sine'; o.frequency.value = f * m;
-          g.gain.setValueAtTime(0.0001, ac.currentTime + t);
-          g.gain.exponentialRampToValueAtTime(vol * a, ac.currentTime + t + 0.02);
-          g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + t + len);
-          o.connect(g); g.connect(out); g.connect(dl); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + len + 0.1);
-        });
-      });
-    } catch (e) {}
-  },
+    _ac: null, _buf: null, _bufP: null, _src: null, _out: null,
+    ctx: function () {
+      if (this._ac) return this._ac;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      try { this._ac = new AC(); } catch (e) { this._ac = null; }
+      return this._ac;
+    },
     unlock: function () {
+      // iPhoneのマナーモードでも曲が聞こえるようにする（対応している端末のみ）
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+      var ac = this.ctx();
+      if (ac && ac.state === 'suspended') { try { ac.resume(); } catch (e) {} }
+    },
+    loadSong: function () {
+      var self = this;
+      if (this._bufP) return this._bufP;
+      this._bufP = fetch(SONG_URL).then(function (r) { if (!r.ok) throw new Error('song'); return r.arrayBuffer(); })
+        .then(function (ab) {
+          var ac = self.ctx();
+          if (!ac) return null;
+          return new Promise(function (res, rej) { ac.decodeAudioData(ab, res, rej); });
+        })
+        .then(function (buf) { self._buf = buf; return buf; })
+        .catch(function () { self._bufP = null; return null; });
+      return this._bufP;
+    },
+    playSong: function () {
+      this._stopSound();
+      var ac = this.ctx();
+      if (!ac || !this._buf) return;
       try {
-        var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-        var ac = this._ac || (this._ac = new AC()); if (ac.state === 'suspended') ac.resume();
+        var out = ac.createGain(); out.gain.value = 0.9; out.connect(ac.destination);
+        var src = ac.createBufferSource(); src.buffer = this._buf; src.connect(out); src.start(0);
+        this._src = src; this._out = out;
       } catch (e) {}
     },
-    _stopSound: function () { if (this._out) { try { this._out.disconnect(); } catch (e) {} this._out = null; } },
-    playNight: function () {
-    const D = 8.8, e = [];
-    [[3.9, 392], [4.5, 440], [5.1, 523]].forEach(([t, f]) => e.push([D + t, f, 1.8, 0.2]));
-    [[6.65, 784], [6.95, 988], [7.25, 1175]].forEach(([t, f]) => e.push([D + t, f, 1.4, 0.18]));
-    [587, 880, 1175, 1760].forEach((f, i) => e.push([D + 7.95 + i * 0.04, f, 2.4, 0.1]));
-    this._bells(e);
-  },
-    playChant: function () {
-    const e = [];
-    [[0.5, 659], [1.65, 784], [2.95, 988], [3.35, 1109], [3.75, 1175], [4.7, 1319], [5.1, 1568]].forEach(([t, f]) => e.push([t, f, 2.0, 0.2]));
-    [523, 659, 784, 1047, 2093].forEach((f, i) => e.push([5.7 + i * 0.03, f, 4.2, 0.12]));
-    this._bells(e);
-  }
+    // 止めるときは0.3秒で小さくしてから止める（ぶつ切りにしない）
+    _stopSound: function () {
+      var ac = this._ac, src = this._src, out = this._out;
+      this._src = null; this._out = null;
+      if (!src || !out || !ac) return;
+      try {
+        out.gain.setValueAtTime(out.gain.value, ac.currentTime);
+        out.gain.linearRampToValueAtTime(0.0001, ac.currentTime + 0.3);
+        src.stop(ac.currentTime + 0.32);
+      } catch (e) { try { out.disconnect(); } catch (e2) {} }
+    }
   };
 
   var st = { glitch: false, chanted: false, chantSkip: false, scene: -1, lastScene: -1,
@@ -211,7 +223,7 @@
     });
     return g2Promise;
   }
-  function loadStage() { loadG1(); loadG2(); }
+  function loadStage() { loadG1(); loadG2().then(function () { Sound.loadSong(); }); }
   var stageEl = $('#tb-stage-night');
   if (stageEl && 'IntersectionObserver' in window) {
     var stageIO = new IntersectionObserver(function (ents) {
@@ -288,7 +300,7 @@
       var mw = $('.tb-mw');
       if (!mw || FS.el) return;
       var w = document.createElement('div');
-      w.className = 'tb-fs tb-night1 tb-chant2';
+      w.className = 'tb-fs';
       w.setAttribute('role', 'dialog');
       w.setAttribute('aria-modal', 'true');
       w.setAttribute('aria-label', 'シオリエル顕現');
@@ -303,7 +315,10 @@
       [cl('.tb-m-riel', 'tb-fs-bg'), cl('.tb-m-dim', 'tb-fs-bg')].forEach(function (c) { if (c) w.appendChild(c); });
       var box = document.createElement('div');
       box.className = 'tb-fs-box';
-      ['.tb-m-light', '.tb-m-k', '.tb-m-p1', '.tb-m-p2', '.tb-m-st1', '.tb-m-st2', '.tb-m-st3', '.tb-m-p4a', '.tb-m-p4b']
+      var pulse = document.createElement('span');
+      pulse.className = 'tb-fs-pulse'; pulse.setAttribute('aria-hidden', 'true');
+      box.appendChild(pulse);
+      ['.tb-m-ring', '.tb-m-light', '.tb-m-k', '.tb-m-p1', '.tb-m-p2', '.tb-m-st1', '.tb-m-st2', '.tb-m-st3', '.tb-m-p4a', '.tb-m-p4b']
         .forEach(function (sel) { var c = cl(sel); if (c) box.appendChild(c); });
       w.appendChild(box);
       var nm = cl('.tb-m-name', 'tb-fs-name');
@@ -334,6 +349,7 @@
     },
     close: function () {
       if (!FS.el) return;
+      Sound._stopSound();
       FS.el.remove(); FS.el = null;
       var stage = $('.tb-stage'); if (stage) stage.removeAttribute('inert');
       document.documentElement.classList.remove('tb-fs-lock');
@@ -351,14 +367,15 @@
     onGlitch: function (el) {
       loadStage();
       whenReady(el, loadG1(), 15000, function () {
-        st.glitch = true; st.chanted = false; st.chantSkip = false; Sound.playNight();
+        st.glitch = true; st.chanted = false; st.chantSkip = false;
       });
     },
     onChant: function (el) {
       var riel = stageImgsOf('shioriel-full');
       riel.forEach(loadImg);
-      whenReady(el, Promise.all(riel.map(whenLoaded)), 10000, function () {
-        st.chanted = true; Sound.playChant(); FS.open();
+      // シオリエルの絵と曲がそろってから始める（曲が読めなければ、音なしで進める）
+      whenReady(el, Promise.all(riel.map(whenLoaded).concat([Sound.loadSong()])), 10000, function () {
+        st.chanted = true; Sound.playSong(); FS.open();
       });
     },
     onSkip: function (el) {
