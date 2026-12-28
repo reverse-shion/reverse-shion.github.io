@@ -148,9 +148,9 @@
   });
 
   // 物語の始まりの画像は、演出で使う順に読み込む
-  //  第1群：配信開始から約6秒で使う絵（揃ってから演出を始める）
+  //  第1群：配信部屋と、配信開始から約6秒で使う絵（揃ってから演出を始める）
   //  第2群：約9秒以降に使う絵と、詠唱後のシオリエル（1枚ずつ順に読み込む）
-  var G1 = ['stream-live', 'shion.webp', 'card-justice', 'shiopon-ready'];
+  var G1 = ['stream-room', 'stream-live', 'shion.webp', 'card-justice', 'shiopon-ready'];
   var G2 = ['shion-card', 'card-two-swords', 'card-star', 'shioriel-full'];
   function stageImgsOf(key) {
     return $$('#tb-stage-night img').filter(function (im) {
@@ -189,20 +189,49 @@
   }
 
   // ボタンを押したら：音はタップの中で準備し（iPhoneの制約）、必要な絵がそろってから進める
-  var startToken = 0;
+  // 待っている間に別の操作（スキップ・もう一度など）が入ったら、前の待機は取り消してボタンの表示も戻す
+  var startToken = 0, busy = null;
+  function clearBusy() {
+    if (!busy) return;
+    clearTimeout(busy.timer);
+    if (busy.labeled && busy.btn) { busy.btn.innerHTML = busy.html; }
+    if (busy.btn) busy.btn.removeAttribute('aria-busy');
+    busy = null;
+  }
+  function cancelWait() { startToken++; clearBusy(); }
   function whenReady(btn, wait, maxMs, go) {
-    if (btn && btn.getAttribute('aria-busy') === 'true') return;
+    if (busy && busy.btn === btn) return;
+    cancelWait();
     Sound.unlock();
-    var token = ++startToken;
-    var html = btn ? btn.innerHTML : '';
-    var t = setTimeout(function () {
-      if (btn && token === startToken) { btn.setAttribute('aria-busy', 'true'); btn.textContent = '読み込み中…'; }
-    }, 150);
+    var token = startToken;
+    var b = { btn: btn, html: btn ? btn.innerHTML : '', labeled: false, timer: null };
+    busy = b;
+    if (btn) {
+      btn.setAttribute('aria-busy', 'true');
+      b.timer = setTimeout(function () {
+        if (busy === b) { b.labeled = true; btn.textContent = '読み込み中…'; }
+      }, 150);
+    }
     Promise.race([wait, timeout(maxMs)]).then(function () {
-      clearTimeout(t);
-      if (btn && btn.getAttribute('aria-busy') === 'true') { btn.removeAttribute('aria-busy'); btn.innerHTML = html; }
       if (token !== startToken) return;
+      clearBusy();
       go();
+      render();
+    });
+  }
+
+  // Pamera：絵が読み込めてから、絵と名前を同時に出す
+  var cardToken = 0;
+  function revealCard(btn, i) {
+    var token = ++cardToken;
+    if (btn) btn.setAttribute('aria-busy', 'true');
+    var im = new Image();
+    var ready = new Promise(function (res) { im.onload = res; im.onerror = res; });
+    im.src = M[i][1];
+    Promise.race([ready, timeout(8000)]).then(function () {
+      if (token !== cardToken) return;
+      if (btn) btn.removeAttribute('aria-busy');
+      st.revealed = true; st.idx = i; st.last = i;
       render();
     });
   }
@@ -224,12 +253,20 @@
         st.chanted = true; Sound.playChant();
       });
     },
-    onSkip: function () { startToken++; loadStage(); stageImgsOf('').forEach(loadImg); Sound._stopSound(); st.chanted = true; st.chantSkip = true; },
-    resetNight: function () { startToken++; Sound._stopSound(); st.glitch = false; st.chanted = false; st.chantSkip = false; },
+    onSkip: function (el) {
+      Sound._stopSound();
+      stageImgsOf('').forEach(loadImg);
+      var riel = stageImgsOf('shioriel-full');
+      whenReady(el, Promise.all(riel.map(whenLoaded)), 10000, function () {
+        Sound._stopSound(); st.chanted = true; st.chantSkip = true;
+      });
+    },
+    resetNight: function () { cancelWait(); Sound._stopSound(); st.glitch = false; st.chanted = false; st.chantSkip = false; },
     drawScene: function () { var i = pick(SC.length, st.lastScene); st.scene = i; st.lastScene = i; },
-    onCard: function () {
-      if (st.revealed) { st.revealed = false; return; }
-      var i = pick(M.length, st.last); st.revealed = true; st.idx = i; st.last = i;
+    onCard: function (el) {
+      if (st.revealed) { cardToken++; st.revealed = false; return; }
+      if (el && el.getAttribute('aria-busy') === 'true') return;
+      revealCard(el, pick(M.length, st.last));
     }
   };
 
