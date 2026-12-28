@@ -40,6 +40,12 @@
       });
     } catch (e) {}
   },
+    unlock: function () {
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+        var ac = this._ac || (this._ac = new AC()); if (ac.state === 'suspended') ac.resume();
+      } catch (e) {}
+    },
     _stopSound: function () { if (this._out) { try { this._out.disconnect(); } catch (e) {} this._out = null; } },
     playNight: function () {
     const D = 8.8, e = [];
@@ -101,7 +107,7 @@
 
     var front = $('#tb-pamera-front');
     if (front) {
-      front.src = M[st.idx][1];
+      if (st.revealed && front.getAttribute('src') !== M[st.idx][1]) front.src = M[st.idx][1];
       front.alt = st.revealed ? M[st.idx][2] + '（' + M[st.idx][0] + '）' : '';
       front.style.opacity = st.revealed ? '1' : '0';
     }
@@ -120,31 +126,106 @@
     return pool[Math.floor(Math.random() * pool.length)];
   }
 
-  // 物語の始まりの画像は、そのセクションが近づいたとき（または配信開始時）に読み込む
-  var stageLoaded = false;
-  function loadStage() {
-    if (stageLoaded) return;
-    stageLoaded = true;
-    $$('#tb-stage-night img[data-src]').forEach(function (im) { im.src = im.getAttribute('data-src'); im.removeAttribute('data-src'); });
+  // 最初の画面より下の画像は、画面に入ったときに読み込む（ブラウザの先読みに任せない）
+  function loadImg(im) {
+    var src = im.getAttribute('data-src');
+    if (!src) return;
+    im.src = src; im.removeAttribute('data-src');
   }
-  var nightSec = $('#tb-stage-night');
-  if (nightSec && 'IntersectionObserver' in window) {
-    var io = new IntersectionObserver(function (ents) {
-      if (ents.some(function (en) { return en.isIntersecting; })) { loadStage(); io.disconnect(); }
+  function whenLoaded(im) {
+    if (!im.getAttribute('data-src') && im.complete && im.naturalWidth) return Promise.resolve();
+    return new Promise(function (res) { im.addEventListener('load', res, { once: true }); im.addEventListener('error', res, { once: true }); });
+  }
+  function timeout(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
+
+  var lazyIO = ('IntersectionObserver' in window) ? new IntersectionObserver(function (ents) {
+    ents.forEach(function (en) { if (en.isIntersecting) { loadImg(en.target); lazyIO.unobserve(en.target); } });
+  }) : null;
+  // 物語の舞台の画像（配信部屋を除く）は下の順番読み込みで扱う
+  $$('img[data-src]').forEach(function (im) {
+    if (im.closest('#tb-stage-night') && !im.classList.contains('tb-s-img')) return;
+    if (lazyIO) lazyIO.observe(im); else loadImg(im);
+  });
+
+  // 物語の始まりの画像は、演出で使う順に読み込む
+  //  第1群：配信開始から約6秒で使う絵（揃ってから演出を始める）
+  //  第2群：約9秒以降に使う絵と、詠唱後のシオリエル（1枚ずつ順に読み込む）
+  var G1 = ['stream-live', 'shion.webp', 'card-justice', 'shiopon-ready'];
+  var G2 = ['shion-card', 'card-two-swords', 'card-star', 'shioriel-full'];
+  function stageImgsOf(key) {
+    return $$('#tb-stage-night img').filter(function (im) {
+      return (im.getAttribute('data-src') || im.getAttribute('src') || '').indexOf(key) !== -1;
+    });
+  }
+  var g1Promise = null, g2Promise = null;
+  function loadG1() {
+    if (g1Promise) return g1Promise;
+    var ims = [];
+    G1.forEach(function (k) { ims = ims.concat(stageImgsOf(k)); });
+    ims.forEach(loadImg);
+    g1Promise = Promise.all(ims.map(whenLoaded));
+    return g1Promise;
+  }
+  function loadG2() {
+    if (g2Promise) return g2Promise;
+    g2Promise = loadG1().then(function () {
+      return G2.reduce(function (p, k) {
+        return p.then(function () {
+          var ims = stageImgsOf(k);
+          ims.forEach(loadImg);
+          return Promise.all(ims.map(whenLoaded));
+        });
+      }, Promise.resolve());
+    });
+    return g2Promise;
+  }
+  function loadStage() { loadG1(); loadG2(); }
+  var stageEl = $('#tb-stage-night');
+  if (stageEl && 'IntersectionObserver' in window) {
+    var stageIO = new IntersectionObserver(function (ents) {
+      if (ents.some(function (en) { return en.isIntersecting; })) { loadStage(); stageIO.disconnect(); }
     }, { threshold: 0.3 });
-    io.observe(nightSec);
-  } else {
-    loadStage();
+    stageIO.observe(stageEl);
+  }
+
+  // ボタンを押したら：音はタップの中で準備し（iPhoneの制約）、必要な絵がそろってから進める
+  var startToken = 0;
+  function whenReady(btn, wait, maxMs, go) {
+    if (btn && btn.getAttribute('aria-busy') === 'true') return;
+    Sound.unlock();
+    var token = ++startToken;
+    var html = btn ? btn.innerHTML : '';
+    var t = setTimeout(function () {
+      if (btn && token === startToken) { btn.setAttribute('aria-busy', 'true'); btn.textContent = '読み込み中…'; }
+    }, 150);
+    Promise.race([wait, timeout(maxMs)]).then(function () {
+      clearTimeout(t);
+      if (btn && btn.getAttribute('aria-busy') === 'true') { btn.removeAttribute('aria-busy'); btn.innerHTML = html; }
+      if (token !== startToken) return;
+      go();
+      render();
+    });
   }
 
   var actions = {
     onOpenSkip: function () { var t = $('#top'); if (t) t.classList.add('tb-open-skip'); },
     toggleMenu: function () { st.menuOpen = !st.menuOpen; },
     closeMenu: function () { st.menuOpen = false; },
-    onGlitch: function () { loadStage(); st.glitch = true; st.chanted = false; st.chantSkip = false; Sound.playNight(); },
-    onChant: function () { st.chanted = true; Sound.playChant(); },
-    onSkip: function () { Sound._stopSound(); st.chanted = true; st.chantSkip = true; },
-    resetNight: function () { Sound._stopSound(); st.glitch = false; st.chanted = false; st.chantSkip = false; },
+    onGlitch: function (el) {
+      loadStage();
+      whenReady(el, loadG1(), 15000, function () {
+        st.glitch = true; st.chanted = false; st.chantSkip = false; Sound.playNight();
+      });
+    },
+    onChant: function (el) {
+      var riel = stageImgsOf('shioriel-full');
+      riel.forEach(loadImg);
+      whenReady(el, Promise.all(riel.map(whenLoaded)), 10000, function () {
+        st.chanted = true; Sound.playChant();
+      });
+    },
+    onSkip: function () { startToken++; loadStage(); stageImgsOf('').forEach(loadImg); Sound._stopSound(); st.chanted = true; st.chantSkip = true; },
+    resetNight: function () { startToken++; Sound._stopSound(); st.glitch = false; st.chanted = false; st.chantSkip = false; },
     drawScene: function () { var i = pick(SC.length, st.lastScene); st.scene = i; st.lastScene = i; },
     onCard: function () {
       if (st.revealed) { st.revealed = false; return; }
@@ -157,7 +238,7 @@
     if (!el) return;
     var fn = actions[el.getAttribute('data-act')];
     if (!fn) return;
-    fn();
+    fn(el);
     render();
   });
 
