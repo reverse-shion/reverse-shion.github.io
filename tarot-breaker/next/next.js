@@ -106,6 +106,7 @@
     show('waitChant', st.glitch && !st.chanted);
     show('showSkip', st.glitch && !st.chantSkip);
     show('chanted', st.chanted);
+    if (typeof FS !== 'undefined') FS.sync();
     show('noScene', st.scene < 0);
     show('hasScene', st.scene >= 0);
     show('menuOpen', st.menuOpen);
@@ -272,6 +273,77 @@
     });
   }
 
+
+  // ---- シオリエル顕現を画面いっぱいに映す ----
+  // 詠唱を始めたときだけ開く。ページ内の演出はそのまま裏で進むので、閉じれば同じ場面に戻る
+  var FS = {
+    el: null, prevFocus: null,
+    fit: function () {
+      if (!FS.el) return;
+      var s = Math.min(window.innerWidth / 342, window.innerHeight / 500);
+      FS.el.style.setProperty('--fss', String(Math.max(0.6, s)));
+    },
+    key: function (e) { if (e.key === 'Escape') { FS.close(); } },
+    open: function () {
+      var mw = $('.tb-mw');
+      if (!mw || FS.el) return;
+      var w = document.createElement('div');
+      w.className = 'tb-fs tb-night1 tb-chant2';
+      w.setAttribute('role', 'dialog');
+      w.setAttribute('aria-modal', 'true');
+      w.setAttribute('aria-label', 'シオリエル顕現');
+      function cl(sel, extra) {
+        var o = mw.querySelector(sel);
+        if (!o) return null;
+        var c = o.cloneNode(true);
+        if (o.tagName === 'IMG') { c.removeAttribute('loading'); c.removeAttribute('data-src'); c.src = o.currentSrc || o.src; }
+        if (extra) c.className += ' ' + extra;
+        return c;
+      }
+      [cl('.tb-m-riel', 'tb-fs-bg'), cl('.tb-m-dim', 'tb-fs-bg')].forEach(function (c) { if (c) w.appendChild(c); });
+      var box = document.createElement('div');
+      box.className = 'tb-fs-box';
+      ['.tb-m-light', '.tb-m-k', '.tb-m-p1', '.tb-m-p2', '.tb-m-st1', '.tb-m-st2', '.tb-m-st3', '.tb-m-p4a', '.tb-m-p4b']
+        .forEach(function (sel) { var c = cl(sel); if (c) box.appendChild(c); });
+      w.appendChild(box);
+      var nm = cl('.tb-m-name', 'tb-fs-name');
+      if (nm) w.appendChild(nm);
+      var skip = document.createElement('button');
+      skip.type = 'button'; skip.className = 'tb-fs-skip tb-skip2'; skip.setAttribute('data-act', 'onSkip');
+      skip.textContent = 'スキップ ›';
+      var x = document.createElement('button');
+      x.type = 'button'; x.className = 'tb-fs-x'; x.setAttribute('data-act', 'closeChantFs');
+      x.innerHTML = '閉じる <span aria-hidden="true">×</span>';
+      w.appendChild(skip); w.appendChild(x);
+      FS.prevFocus = document.activeElement;
+      FS.el = w;
+      FS.fit();
+      document.body.appendChild(w);
+      var stage = $('.tb-stage'); if (stage) stage.setAttribute('inert', '');
+      document.documentElement.classList.add('tb-fs-lock');
+      window.addEventListener('resize', FS.fit);
+      document.addEventListener('keydown', FS.key);
+      try { x.focus({ preventScroll: true }); } catch (e) { x.focus(); }
+    },
+    sync: function () {
+      if (!FS.el) return;
+      FS.el.classList.toggle('tb-skip', st.chantSkip);
+      var sk = FS.el.querySelector('.tb-fs-skip');
+      if (sk) sk.hidden = st.chantSkip;
+      if (!st.chanted) FS.close();
+    },
+    close: function () {
+      if (!FS.el) return;
+      FS.el.remove(); FS.el = null;
+      var stage = $('.tb-stage'); if (stage) stage.removeAttribute('inert');
+      document.documentElement.classList.remove('tb-fs-lock');
+      window.removeEventListener('resize', FS.fit);
+      document.removeEventListener('keydown', FS.key);
+      var back = $('#tb-after a') || FS.prevFocus;
+      if (back && back.focus) { try { back.focus({ preventScroll: true }); } catch (e) {} }
+    }
+  };
+
   var actions = {
     onOpenSkip: function () { var t = $('#top'); if (t) t.classList.add('tb-open-skip'); },
     toggleMenu: function () { st.menuOpen = !st.menuOpen; },
@@ -286,7 +358,7 @@
       var riel = stageImgsOf('shioriel-full');
       riel.forEach(loadImg);
       whenReady(el, Promise.all(riel.map(whenLoaded)), 10000, function () {
-        st.chanted = true; Sound.playChant();
+        st.chanted = true; Sound.playChant(); FS.open();
       });
     },
     onSkip: function (el) {
@@ -297,6 +369,7 @@
         Sound._stopSound(); st.chanted = true; st.chantSkip = true;
       }, true);
     },
+    closeChantFs: function () { FS.close(); },
     resetNight: function () { cancelWait(); Sound._stopSound(); st.glitch = false; st.chanted = false; st.chantSkip = false; },
     drawScene: function () { var i = pick(SC.length, st.lastScene); st.scene = i; st.lastScene = i; },
     onCard: function (el) {
