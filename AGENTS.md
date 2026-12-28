@@ -14,4 +14,5 @@
 
 - オープニングの視聴済み判定のためだけに、`localStorage` のキー `tb_opening_seen` を使ってよい。
 - フォントの読み込みに限り、`fonts.googleapis.com` と `fonts.gstatic.com` を使ってよい。
+- しおぽん案内で名前を呼ぶためだけに、既存の `localStorage` のキー `sv_user_name`（リュミエールの間で登録した名前）を読んでよい。書き込み・変更はしない。
 - これ以外の外部API・DB・保存機能の禁止は維持する。個人情報は保存しない。
