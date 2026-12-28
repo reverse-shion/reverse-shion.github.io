@@ -54,7 +54,18 @@
       // iPhoneのマナーモードでも曲が聞こえるようにする（対応している端末のみ）
       try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
       var ac = this.ctx();
-      if (ac && ac.state === 'suspended') { try { ac.resume(); } catch (e) {} }
+      if (ac && ac.state === 'suspended') { try { this._resumeP = ac.resume(); } catch (e) {} }
+    },
+    // 音を出せる状態（running）になるまで待つ。再開できない端末では、待ちの上限で音なしのまま進む
+    whenRunning: function () {
+      var ac = this.ctx();
+      if (!ac) return Promise.resolve();
+      if (ac.state === 'running') return Promise.resolve();
+      return new Promise(function (res) {
+        var done = function () { if (ac.state === 'running') { ac.removeEventListener('statechange', done); res(); } };
+        ac.addEventListener('statechange', done);
+        if (this && this._resumeP && this._resumeP.then) this._resumeP.then(done, function () {});
+      }.bind(this));
     },
     loadSong: function () {
       var self = this;
@@ -69,17 +80,23 @@
         .catch(function () { self._bufP = null; return null; });
       return this._bufP;
     },
+    // 戻り値：今から何秒後に音が聞こえ始めるか（画面の動きをこの秒数だけ遅らせて合わせる）
+    LEAD: 0.12,
     playSong: function () {
-      this._stopSound();
+      this._kill();
       var ac = this.ctx();
-      if (!ac || !this._buf) return;
+      if (!ac || !this._buf || ac.state !== 'running') return 0;
       try {
         var out = ac.createGain(); out.gain.value = 0.9; out.connect(ac.destination);
-        var src = ac.createBufferSource(); src.buffer = this._buf; src.connect(out); src.start(0);
+        var src = ac.createBufferSource(); src.buffer = this._buf; src.connect(out);
+        src.start(ac.currentTime + this.LEAD);
         this._src = src; this._out = out;
-      } catch (e) {}
+        var lat = ac.outputLatency || ac.baseLatency || 0;
+        return this.LEAD + (lat > 0 && lat < 0.5 ? lat : 0);
+      } catch (e) { return 0; }
     },
-    // 止めるときは0.3秒で小さくしてから止める（ぶつ切りにしない）
+    // 止めるときは0.3秒で小さくしてから止める（ぶつ切りにしない）。フェード中の音は _fading に残し、次の再生の前に必ず止める
+    _fading: [],
     _stopSound: function () {
       var ac = this._ac, src = this._src, out = this._out;
       this._src = null; this._out = null;
@@ -88,7 +105,17 @@
         out.gain.setValueAtTime(out.gain.value, ac.currentTime);
         out.gain.linearRampToValueAtTime(0.0001, ac.currentTime + 0.3);
         src.stop(ac.currentTime + 0.32);
+        var self = this, pair = [src, out];
+        this._fading.push(pair);
+        src.onended = function () { self._fading = self._fading.filter(function (x) { return x !== pair; }); try { out.disconnect(); } catch (e) {} };
       } catch (e) { try { out.disconnect(); } catch (e2) {} }
+    },
+    // 鳴っている音・フェード中の音を、その場ですべて止める（二重に鳴らさない）
+    _kill: function () {
+      var list = this._fading.slice();
+      if (this._src && this._out) list.push([this._src, this._out]);
+      this._src = null; this._out = null; this._fading = [];
+      list.forEach(function (x) { try { x[0].onended = null; x[0].stop(0); } catch (e) {} try { x[1].disconnect(); } catch (e) {} });
     }
   };
 
@@ -296,7 +323,7 @@
       FS.el.style.setProperty('--fss', String(Math.max(0.6, s)));
     },
     key: function (e) { if (e.key === 'Escape') { FS.close(); } },
-    open: function () {
+    open: function (delay) {
       var mw = $('.tb-mw');
       if (!mw || FS.el) return;
       var w = document.createElement('div');
@@ -330,6 +357,8 @@
       x.type = 'button'; x.className = 'tb-fs-x'; x.setAttribute('data-act', 'closeChantFs');
       x.innerHTML = '閉じる <span aria-hidden="true">×</span>';
       w.appendChild(skip); w.appendChild(x);
+      // 音が聞こえ始める時刻に、画面の動きの始まりを合わせる
+      w.style.setProperty('--fsd', (delay > 0 ? delay : 0).toFixed(3) + 's');
       FS.prevFocus = document.activeElement;
       FS.el = w;
       FS.fit();
@@ -355,7 +384,12 @@
       document.documentElement.classList.remove('tb-fs-lock');
       window.removeEventListener('resize', FS.fit);
       document.removeEventListener('keydown', FS.key);
-      var back = $('#tb-after a') || FS.prevFocus;
+      // 戻り先：結果欄のリンクが見えていればそこへ。まだ見えていなければ、物語の舞台そのものへ
+      var back = $('#tb-after a');
+      if (!back || back.closest('[hidden]') || getComputedStyle(back).visibility === 'hidden' || getComputedStyle(back.closest('#tb-after')).visibility === 'hidden') {
+        back = $('#tb-stage-night');
+        if (back && !back.hasAttribute('tabindex')) back.setAttribute('tabindex', '-1');
+      }
       if (back && back.focus) { try { back.focus({ preventScroll: true }); } catch (e) {} }
     }
   };
@@ -371,11 +405,12 @@
       });
     },
     onChant: function (el) {
+      Sound.unlock();
       var riel = stageImgsOf('shioriel-full');
       riel.forEach(loadImg);
       // シオリエルの絵と曲がそろってから始める（曲が読めなければ、音なしで進める）
-      whenReady(el, Promise.all(riel.map(whenLoaded).concat([Sound.loadSong()])), 10000, function () {
-        st.chanted = true; Sound.playSong(); FS.open();
+      whenReady(el, Promise.all(riel.map(whenLoaded).concat([Sound.loadSong(), Sound.whenRunning()])), 10000, function () {
+        st.chanted = true; FS.open(Sound.playSong());
       });
     },
     onSkip: function (el) {
