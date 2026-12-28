@@ -54,7 +54,7 @@
       // iPhoneのマナーモードでも曲が聞こえるようにする（対応している端末のみ）
       try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
       var ac = this.ctx();
-      if (ac && ac.state === 'suspended') { try { this._resumeP = ac.resume(); } catch (e) {} }
+      if (ac && ac.state === 'suspended') { try { this._resumeP = ac.resume().catch(function () {}); } catch (e) {} }
     },
     // 音を出せる状態（running）になるまで待つ。再開できない端末では、待ちの上限で音なしのまま進む
     whenRunning: function () {
@@ -89,10 +89,11 @@
       try {
         var out = ac.createGain(); out.gain.value = 0.9; out.connect(ac.destination);
         var src = ac.createBufferSource(); src.buffer = this._buf; src.connect(out);
-        src.start(ac.currentTime + this.LEAD);
-        this._src = src; this._out = out;
+        var at = ac.currentTime + this.LEAD;
+        src.start(at);
+        this._src = src; this._out = out; this._startAt = at;
         var lat = ac.outputLatency || ac.baseLatency || 0;
-        return this.LEAD + (lat > 0 && lat < 0.5 ? lat : 0);
+        return { delay: this.LEAD + (lat > 0 && lat < 0.5 ? lat : 0), at: at, ac: ac };
       } catch (e) { return 0; }
     },
     // 止めるときは0.3秒で小さくしてから止める（ぶつ切りにしない）。フェード中の音は _fading に残し、次の再生の前に必ず止める
@@ -101,6 +102,11 @@
       var ac = this._ac, src = this._src, out = this._out;
       this._src = null; this._out = null;
       if (!src || !out || !ac) return;
+      // まだ鳴り始めていなければ、開始の予約ごと取り消す（閉じたあとに鳴らさない）
+      if (ac.currentTime < (this._startAt || 0)) {
+        try { src.stop(0); } catch (e) {} try { out.disconnect(); } catch (e) {}
+        return;
+      }
       try {
         out.gain.setValueAtTime(out.gain.value, ac.currentTime);
         out.gain.linearRampToValueAtTime(0.0001, ac.currentTime + 0.3);
@@ -323,7 +329,8 @@
       FS.el.style.setProperty('--fss', String(Math.max(0.6, s)));
     },
     key: function (e) { if (e.key === 'Escape') { FS.close(); } },
-    open: function (delay) {
+    open: function (info) {
+      var delay = info && info.delay ? info.delay : 0;
       var mw = $('.tb-mw');
       if (!mw || FS.el) return;
       var w = document.createElement('div');
@@ -363,11 +370,28 @@
       FS.el = w;
       FS.fit();
       document.body.appendChild(w);
+      FS.align(w, info);
       var stage = $('.tb-stage'); if (stage) stage.setAttribute('inert', '');
       document.documentElement.classList.add('tb-fs-lock');
       window.addEventListener('resize', FS.fit);
       document.addEventListener('keydown', FS.key);
       try { x.focus({ preventScroll: true }); } catch (e) { x.focus(); }
+    },
+    // 音の時計（AudioContext）を画面の時計（document.timeline）に換算し、演出の始まりを「音が聞こえ始める瞬間」に合わせる
+    // 換算できないブラウザでは、--fsd（予約の秒数＋出力の遅れ）で遅らせる方法のまま
+    align: function (w, info) {
+      if (!info || !info.ac || !w.getAnimations || !document.timeline) return;
+      var ac = info.ac, ts = null;
+      try { ts = ac.getOutputTimestamp ? ac.getOutputTimestamp() : null; } catch (e) { ts = null; }
+      if (!ts || !ts.performanceTime || ts.contextTime === undefined) return;
+      var target = ts.performanceTime + (info.at - ts.contextTime) * 1000;
+      var now = document.timeline.currentTime;
+      if (!(target > now - 100 && target < now + 1000)) return;
+      w.style.setProperty('--fsd', '0s');
+      getComputedStyle(w).opacity;
+      w.getAnimations({ subtree: true }).forEach(function (a) {
+        if (a.animationName && a.animationName.indexOf('tbF_') === 0) { try { a.startTime = target; } catch (e) {} }
+      });
     },
     sync: function () {
       if (!FS.el) return;
