@@ -1,4 +1,4 @@
-/* TAROT BREAKER 公式サイト（/tarot-breaker/next/）
+/* TAROT BREAKER 公式サイト（/tarot-breaker/）
  * 試作C案（Claude Design）からの移植。演出の秒数・構図は CSS 側（next.css）にそのまま残している。
  * このファイルは状態の切り替え・音・カード抽選だけを受け持つ。
  */
