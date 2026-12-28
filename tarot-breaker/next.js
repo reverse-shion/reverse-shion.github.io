@@ -387,11 +387,13 @@
       var target = ts.performanceTime + (info.at - ts.contextTime) * 1000;
       var now = document.timeline.currentTime;
       if (!(target > now - 100 && target < now + 1000)) return;
+      // 合わせる対象のアニメーションが1本も取れなければ、--fsd で遅らせる方法のままにする
+      var list = [];
+      try { list = w.getAnimations({ subtree: true }).filter(function (a) { return a.animationName && a.animationName.indexOf('tbF_') === 0; }); } catch (e) { list = []; }
+      if (!list.length) return;
       w.style.setProperty('--fsd', '0s');
       getComputedStyle(w).opacity;
-      w.getAnimations({ subtree: true }).forEach(function (a) {
-        if (a.animationName && a.animationName.indexOf('tbF_') === 0) { try { a.startTime = target; } catch (e) {} }
-      });
+      list.forEach(function (a) { try { a.startTime = target; } catch (e) {} });
     },
     sync: function () {
       if (!FS.el) return;
