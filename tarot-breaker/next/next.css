@@ -185,3 +185,15 @@ a{color:#CFC8FF}a:hover{color:#FFFFFF}
 [aria-busy="true"]{opacity:0.6}
 .tb-ponbtn[aria-busy="true"]{opacity:1}
 @media (prefers-reduced-motion: reduce){.tb-spark{display:none}.tb-pring{transform:none;transition:none}.tb-talk,.tb-bubble{animation:none!important}}
+
+/* ---- シオリエル顕現（画面いっぱい） ---- */
+.tb-fs-lock,.tb-fs-lock body{overflow:hidden;overscroll-behavior:none}
+.tb-fs{position:fixed;inset:0;z-index:1000;overflow:hidden;background:#06081E;touch-action:none}
+.tb-fs .tb-fs-bg{position:absolute!important;inset:0!important;width:100%!important;height:100%!important}
+.tb-fs img.tb-fs-bg{object-fit:cover;object-position:50% 15%}
+.tb-fs-box{position:absolute;left:50%;top:50%;width:342px;height:500px;margin:-250px 0 0 -171px;transform:scale(var(--fss,1));pointer-events:none}
+.tb-fs .tb-fs-name{position:absolute!important;left:0!important;right:0!important;bottom:0!important;padding:90px 32px calc(48px + env(safe-area-inset-bottom))!important;text-align:left}
+.tb-fs-x,.tb-fs-skip{position:absolute;top:calc(12px + env(safe-area-inset-top));min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,0.45);background:rgba(6,8,30,0.55);color:#FFFFFF;font-size:13px;letter-spacing:0.1em;cursor:pointer;font-family:inherit}
+.tb-fs-x{right:calc(12px + env(safe-area-inset-right))}
+.tb-fs-skip{left:calc(12px + env(safe-area-inset-left))}
+.tb-fs-skip[hidden]{display:none}
