@@ -243,7 +243,8 @@
       im.onload = function () { if (token === cardToken) { st.faceSrc = im.src; if (st.revealed) render(); } res(); };
       im.onerror = function () { if (++tries >= 2) { if (token === cardToken) st.faceSrc = null; res(); return; } setTimeout(function () { im.src = M[i][1] + '?r=' + Date.now(); }, 400); };
     });
-    st.faceSrc = M[i][1];
+    // 表の絵に使うURLは、実際に読み込めたときだけ入れる（上限で名前を先に出しても、表の絵は読めてから）
+    st.faceSrc = null;
     im.src = M[i][1];
     Promise.race([ready, timeout(8000)]).then(function () {
       if (token !== cardToken) return;
@@ -455,7 +456,10 @@
     if (!ponWrap || !ponWrap.classList.contains('tb-pon-on')) return;
     if (ponReduce || !ponRing || parseFloat(getComputedStyle(ponRing).opacity) >= 0.999) ponSetReady(true);
   }
-  if (ponRing) ponRing.addEventListener('transitionend', function (e) { if (e.target === ponRing && e.propertyName === 'opacity') ponMaybeReady(); });
+  if (ponRing) {
+    ponRing.addEventListener('transitionend', function (e) { if (e.target === ponRing && e.propertyName === 'opacity') ponMaybeReady(); });
+    ponRing.addEventListener('transitioncancel', function (e) { if (e.target === ponRing) window.requestAnimationFrame(ponMaybeReady); });
+  }
   ponSetReady(false);
   function ponVisible(on) {
     if (!ponWrap) return;
@@ -463,6 +467,8 @@
     ponSetReady(false);
     ponWrap.classList.toggle('tb-pon-on', on);
     if (on && ponReduce) ponMaybeReady();
+    // 出入りが同じフレームで起きると不透明度が変わらず transitionend が来ないため、次の描画後にも確かめる
+    if (on) window.requestAnimationFrame(function () { window.requestAnimationFrame(ponMaybeReady); });
   }
 
   function ponCheck() {
