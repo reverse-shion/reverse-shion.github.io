@@ -107,9 +107,12 @@
 
     var front = $('#tb-pamera-front');
     if (front) {
-      if (st.revealed && front.getAttribute('src') !== M[st.idx][1]) front.src = M[st.idx][1];
-      front.alt = st.revealed ? M[st.idx][2] + '（' + M[st.idx][0] + '）' : '';
-      front.style.opacity = st.revealed ? '1' : '0';
+      // 読み込めたURL（読み直したときは読み直したURL）をそのまま使う。読めなかったときは表の絵を出さない
+      if (st.revealed && st.faceSrc && front.src !== new URL(st.faceSrc, location.href).href) front.src = st.faceSrc;
+      // 今回の抽選で読み込めた絵（st.faceSrc）を表に出しているときだけ、表の絵を見せる
+      var faceOk = st.revealed && !!st.faceSrc && front.src === new URL(st.faceSrc, location.href).href && front.complete && front.naturalWidth > 0;
+      front.alt = faceOk ? M[st.idx][2] + '（' + M[st.idx][0] + '）' : '';
+      front.style.opacity = faceOk ? '1' : '0';
     }
     var nm = $('#tb-pamera-name'), arc = $('#tb-pamera-arc');
     if (nm) nm.textContent = st.revealed ? M[st.idx][2] : '';
@@ -130,11 +133,21 @@
   function loadImg(im) {
     var src = im.getAttribute('data-src');
     if (!src) return;
+    // 読み込みに失敗したら1回だけ読み直す
+    im.addEventListener('error', function retry() {
+      im.removeEventListener('error', retry);
+      setTimeout(function () { im.src = src + (src.indexOf('?') < 0 ? '?' : '&') + 'r=' + Date.now(); }, 400);
+    });
     im.src = src; im.removeAttribute('data-src');
   }
   function whenLoaded(im) {
     if (!im.getAttribute('data-src') && im.complete && im.naturalWidth) return Promise.resolve();
-    return new Promise(function (res) { im.addEventListener('load', res, { once: true }); im.addEventListener('error', res, { once: true }); });
+    // 1回目の失敗では待ち続ける（読み直しの結果を待つ）。2回目の失敗で諦める
+    return new Promise(function (res) {
+      var fails = 0;
+      im.addEventListener('load', res, { once: true });
+      im.addEventListener('error', function onErr() { if (++fails >= 2) { im.removeEventListener('error', onErr); res(); } });
+    });
   }
   function timeout(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
 
@@ -199,7 +212,7 @@
     busy = null;
   }
   function cancelWait() { startToken++; clearBusy(); }
-  function whenReady(btn, wait, maxMs, go) {
+  function whenReady(btn, wait, maxMs, go, quiet) {
     if (busy && busy.btn === btn) return;
     cancelWait();
     Sound.unlock();
@@ -208,7 +221,7 @@
     busy = b;
     if (btn) {
       btn.setAttribute('aria-busy', 'true');
-      b.timer = setTimeout(function () {
+      if (!quiet) b.timer = setTimeout(function () {
         if (busy === b) { b.labeled = true; btn.textContent = '読み込み中…'; }
       }, 150);
     }
@@ -225,8 +238,13 @@
   function revealCard(btn, i) {
     var token = ++cardToken;
     if (btn) btn.setAttribute('aria-busy', 'true');
-    var im = new Image();
-    var ready = new Promise(function (res) { im.onload = res; im.onerror = res; });
+    var im = new Image(), tries = 0;
+    var ready = new Promise(function (res) {
+      im.onload = function () { if (token === cardToken) { st.faceSrc = im.src; if (st.revealed) render(); } res(); };
+      im.onerror = function () { if (++tries >= 2) { if (token === cardToken) st.faceSrc = null; res(); return; } setTimeout(function () { im.src = M[i][1] + '?r=' + Date.now(); }, 400); };
+    });
+    // 表の絵に使うURLは、実際に読み込めたときだけ入れる（上限で名前を先に出しても、表の絵は読めてから）
+    st.faceSrc = null;
     im.src = M[i][1];
     Promise.race([ready, timeout(8000)]).then(function () {
       if (token !== cardToken) return;
@@ -259,12 +277,12 @@
       var riel = stageImgsOf('shioriel-full');
       whenReady(el, Promise.all(riel.map(whenLoaded)), 10000, function () {
         Sound._stopSound(); st.chanted = true; st.chantSkip = true;
-      });
+      }, true);
     },
     resetNight: function () { cancelWait(); Sound._stopSound(); st.glitch = false; st.chanted = false; st.chantSkip = false; },
     drawScene: function () { var i = pick(SC.length, st.lastScene); st.scene = i; st.lastScene = i; },
     onCard: function (el) {
-      if (st.revealed) { cardToken++; st.revealed = false; return; }
+      if (st.revealed) { cardToken++; st.revealed = false; st.faceSrc = null; return; }
       if (el && el.getAttribute('aria-busy') === 'true') return;
       revealCard(el, pick(M.length, st.last));
     }
@@ -279,6 +297,12 @@
     render();
   });
 
+  var frontImg = $('#tb-pamera-front');
+  if (frontImg) {
+    frontImg.addEventListener('load', function () { render(); });
+
+  }
+
   var row = $('[data-charrow]');
   if (row) {
     row.addEventListener('scroll', function () {
@@ -286,6 +310,203 @@
       if (i !== st.charIdx) { st.charIdx = i; render(); }
     }, { passive: true });
   }
+
+
+  // ================= しおぽん案内（第3段階） =================
+  // 台詞は仮（GPT案、作者が仮採用 2026-12-28）。正式な台詞は作者が書いて差し替える
+  var PON_LINES = {
+    enter:     ['smile',   'ここからは、しおぽんが案内するの！\n{name}、いっしょに行こっ！'],
+    cards:     ['excited', '一枚、引いてみて？\nどんな物語に出会えるかな〜？'],
+    character: ['excited', 'しおぽんもいるよ！\n……えへへ、もう知ってるよね！'],
+    summon:    ['neutral', 'Pameraはね、願いに応えてくれるの。\n{name}の想い、届くかな？'],
+    game:      ['excited', 'えへへ、千年前に行ってみる？\n物語につながる、星の国へ！'],
+    music:     ['smile',   '物語の中で流れていた歌だよ。\n{name}には、どう聞こえるかな？'],
+    world:     ['worry',   '幸せな未来が決まっていたら……\n{name}は、うれしい？'],
+    novel:     ['smile',   'あの夜、何があったのか……\nしおぽんと、見に行こっ！']
+  };
+  var PON_SECS = ['cards', 'character', 'summon', 'game', 'music', 'world', 'novel'];
+
+  // 呼び方：リュミエールの間で登録した名前（sv_user_name、読むだけ）。未登録・ゲストは「きみ」。敬称は付けない
+  function ponName() {
+    var n = '';
+    try { n = (window.localStorage.getItem('sv_user_name') || '').trim(); } catch (e) {}
+    n = n.replace(/(さん|さま|様|ちゃん|くん|君)$/, '').trim();
+    if (!n || /^(ゲスト|guest)$/i.test(n)) return 'きみ';
+    // 見た目の1文字（絵文字を含む）単位で12文字まで
+    var chars;
+    try { chars = Array.from(new Intl.Segmenter('ja', { granularity: 'grapheme' }).segment(n), function (x) { return x.segment; }); }
+    catch (e) { chars = Array.from(n); }
+    return chars.length > 12 ? chars.slice(0, 12).join('') : n;
+  }
+
+  var PP = './img/shiopon/';
+  var pon = {
+    box: $('.tb-bubble'), text: $('[data-pon-text]'), btn: $('.tb-ponbtn'),
+    L: {}, mood: 'neutral', open: false, sec: null, last: null, mouthTimer: null
+  };
+  $$('[data-pl]').forEach(function (im) { pon.L[im.getAttribute('data-pl')] = im; });
+  var ponMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var ponReduce = !!(ponMQ && ponMQ.matches);
+  // 閲覧中に「動きを減らす」を切り替えても追従する
+  if (ponMQ) {
+    var onMQ = function () {
+      ponReduce = ponMQ.matches;
+      if (ponReduce) { clearInterval(pon.mouthTimer); setMood(pon.mood); ponMaybeReady(); }
+    };
+    if (ponMQ.addEventListener) ponMQ.addEventListener('change', onMQ); else if (ponMQ.addListener) ponMQ.addListener(onMQ);
+  }
+  var happy = function (m) { return m === 'smile' || m === 'excited'; };
+
+  function layer(name, file) {
+    var im = pon.L[name]; if (!im) return;
+    if (!file) { im.hidden = true; return; }
+    im.hidden = false;
+    if (im.getAttribute('data-src')) im.setAttribute('data-src', PP + file);
+    else if ((im.getAttribute('src') || '').indexOf(file) < 0) im.src = PP + file;
+  }
+  function eyesOpen(m) { return happy(m) ? 'eyes_smile.webp' : (m === 'worry' ? 'eyes_half.webp' : 'eyes_open.webp'); }
+  function mouthRest(m) { return happy(m) ? 'mouth_smile.webp' : 'mouth_close.webp'; }
+  function setMood(m) {
+    pon.mood = m;
+    layer('shadow', happy(m) ? 'shadow_up.webp' : 'shadow_base.webp');
+    layer('ear', happy(m) ? 'ear_up.webp' : 'ear_neutral.webp');
+    layer('extra', happy(m) ? 'face_blush.webp' : (m === 'worry' ? 'face_sweat.webp' : null));
+    layer('eyes', eyesOpen(m));
+    layer('mouth', mouthRest(m));
+  }
+
+  // 口パク：話し始めに、文字数に合わせて口を動かす（既存しおぽんと同じ口の絵の順）
+  function talk(textLen) {
+    clearInterval(pon.mouthTimer);
+    if (ponReduce) return;
+    var seq = happy(pon.mood) ? ['mouth_close.webp', 'mouth_smile2.webp', 'mouth_smile.webp'] : ['mouth_open1.webp', 'mouth_open2.webp', 'mouth_close.webp'];
+    var i = 0, until = Date.now() + Math.min(3200, textLen * 75);
+    pon.mouthTimer = setInterval(function () {
+      if (Date.now() > until) { clearInterval(pon.mouthTimer); layer('mouth', mouthRest(pon.mood)); return; }
+      layer('mouth', seq[i++ % 3]);
+    }, 120);
+    if (pon.btn) { pon.btn.classList.remove('tb-talk'); void pon.btn.offsetWidth; pon.btn.classList.add('tb-talk'); }
+  }
+
+  // まばたき・耳ぴょこ（既存しおぽんと同じ間隔）。「動きを減らす」設定では止める
+  function rnd(a, b) { return a + Math.floor(Math.random() * (b - a)); }
+  function blink() {
+    // 途中で「動きを減らす」になったら、その場で目を開いた状態に戻す
+    function step(file, next) {
+      if (ponReduce) { layer('eyes', eyesOpen(pon.mood)); return; }
+      layer('eyes', file); if (next) setTimeout(next, 40);
+    }
+    step('eyes_half.webp', function () { step('eyes_closed.webp', function () { step('eyes_half.webp', function () { layer('eyes', eyesOpen(pon.mood)); }); }); });
+  }
+  // 既存しおぽんと同じ：耳を上げて140ms後に通常の位置へ戻す（笑顔のときも同じ）
+  function earPyon() {
+    layer('ear', 'ear_up.webp'); layer('shadow', 'shadow_up.webp');
+    setTimeout(function () { layer('ear', 'ear_neutral.webp'); layer('shadow', 'shadow_base.webp'); if (ponReduce) setMood(pon.mood); }, 140);
+  }
+  if (pon.btn) {
+    (function loopB() { setTimeout(function () { if (!ponReduce) blink(); loopB(); }, rnd(4000, 7000)); })();
+    (function loopE() { setTimeout(function () { if (!ponReduce) earPyon(); loopE(); }, rnd(5000, 9000)); })();
+  }
+
+  // 表情のパーツは、自由エリアが近づいたら先に読み込んでおく
+  var ponPreloaded = false;
+  function ponPreload() {
+    if (ponPreloaded) return; ponPreloaded = true;
+    ['shadow_up', 'ear_up', 'face_blush', 'face_sweat', 'eyes_smile', 'eyes_half', 'eyes_closed', 'mouth_open1', 'mouth_open2', 'mouth_smile', 'mouth_smile2']
+      .forEach(function (n) { var im = new Image(); im.src = PP + n + '.webp'; });
+  }
+
+  function ponShow(sec) {
+    var line = PON_LINES[sec] || PON_LINES.enter;
+    pon.sec = sec; pon.open = true; pon.shownAt = Date.now();
+    setMood(line[0]);
+    var nm = ponName();
+    var txt = line[1].replace(/\{name\}/g, function () { return nm; });
+    if (pon.text) pon.text.textContent = txt;
+    if (pon.box) pon.box.hidden = false;
+    talk(txt.replace(/\s/g, '').length);
+  }
+  function ponHide() {
+    pon.open = false;
+    if (pon.box) pon.box.hidden = true;
+    clearInterval(pon.mouthTimer); layer('mouth', mouthRest(pon.mood));
+  }
+
+  // 今いるセクション：見出しが画面の真ん中あたりを越えたら、そのセクション
+  function ponCurSec() {
+    var free = $('.tb-free'); if (!free) return null;
+    var vh = window.innerHeight || 800, sec = null;
+    if (free.getBoundingClientRect().top < vh * 0.7) sec = 'enter';
+    PON_SECS.forEach(function (id) { var el = document.getElementById(id); if (el && el.getBoundingClientRect().top < vh * 0.55) sec = id; });
+    return sec;
+  }
+  // セクションが変わったら自動で話す。閉じたあとは、次のセクションに入るまで勝手に開かない
+  // 一つの台詞は最低2.5秒は出しておく（区切りと01が近いため。速くスクロールしてもちらつかない）
+  var PON_MIN_MS = 2500, ponWait = null;
+  var ponWrap = $('.tb-pon'), ponRing = $('.tb-pring');
+  // 現れ終わってから操作できるようにする。タイマーではなく、絵の表示（不透明度の変化）が実際に終わった時点で解禁する。
+  // それまでは inert で、タップもキーボード操作も受け付けない
+  function ponSetReady(on) {
+    if (!ponWrap) return;
+    ponWrap.classList.toggle('tb-pon-ready', on);
+    if (on) ponWrap.removeAttribute('inert'); else ponWrap.setAttribute('inert', '');
+  }
+  function ponIsReady() { return !!(ponWrap && ponWrap.classList.contains('tb-pon-ready')); }
+  function ponMaybeReady() {
+    if (!ponWrap || !ponWrap.classList.contains('tb-pon-on')) return;
+    if (ponReduce || !ponRing || parseFloat(getComputedStyle(ponRing).opacity) >= 0.999) ponSetReady(true);
+  }
+  if (ponRing) {
+    ponRing.addEventListener('transitionend', function (e) { if (e.target === ponRing && e.propertyName === 'opacity') ponMaybeReady(); });
+    ponRing.addEventListener('transitioncancel', function (e) { if (e.target === ponRing) window.requestAnimationFrame(ponMaybeReady); });
+  }
+  ponSetReady(false);
+  function ponVisible(on) {
+    if (!ponWrap) return;
+    if (on === ponWrap.classList.contains('tb-pon-on')) return;
+    ponSetReady(false);
+    ponWrap.classList.toggle('tb-pon-on', on);
+    if (on && ponReduce) ponMaybeReady();
+    // 出入りが同じフレームで起きると不透明度が変わらず transitionend が来ないため、次の描画後にも確かめる
+    if (on) window.requestAnimationFrame(function () { window.requestAnimationFrame(ponMaybeReady); });
+  }
+
+  function ponCheck() {
+    var sec = ponCurSec();
+    if (sec) ponPreload();
+    ponVisible(!!sec);
+    if (sec === pon.last) return;
+    if (sec && pon.open && pon.shownAt) {
+      var rest = PON_MIN_MS - (Date.now() - pon.shownAt);
+      if (rest > 0) { clearTimeout(ponWait); ponWait = setTimeout(ponCheck, rest + 20); return; }
+    }
+    pon.last = sec;
+    if (!sec) { ponHide(); return; }
+    ponShow(sec);
+  }
+  if (pon.btn) {
+    var ponRaf = 0;
+    window.addEventListener('scroll', function () {
+      if (!ponRaf) ponRaf = window.requestAnimationFrame(function () { ponRaf = 0; ponCheck(); });
+    }, { passive: true });
+    window.addEventListener('resize', ponCheck);
+    ponCheck();
+  }
+  // 読者が閉じたとき：待っている切り替えも取り消し、今いるセクションでは閉じたままにする
+  function ponUserClose() {
+    clearTimeout(ponWait);
+    pon.last = ponCurSec() || pon.last;
+    ponHide();
+  }
+  actions.onPon = function () {
+    if (!ponIsReady()) return;
+    if (pon.open) { ponUserClose(); return; }
+    clearTimeout(ponWait);
+    var sec = ponCurSec() || pon.last || 'enter';
+    pon.last = sec;
+    ponShow(sec);
+  };
+  actions.ponClose = function () { if (ponIsReady()) ponUserClose(); };
 
   // 2回目以降の訪問、または「動きを減らす」設定ではオープニングを出さない
   try {
