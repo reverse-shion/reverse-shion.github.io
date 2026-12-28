@@ -38,46 +38,91 @@
         { card: 'THREE OF CUPS', cardJa: 'カップの3', quote: '星の形をした人参の上に、雫が落ちた。', source: '第49話『湯気の向こうのあなた』', ep: '第49話', href: N + '49/' }
       ];
 
+  // 音は「詠唱を始める」を押したときの、シオリエルの曲のイントロだけ（作者提供『星がその名を呼ぶとき ― SHIORIEL ―』の冒頭14.6秒）
+  // ほかの場面では音を出さない。iPhoneの制約のため、タップの中で音の準備（unlock）をしてから、読み込めた時点で鳴らす
+  var SONG_URL = './audio/shioriel-intro.mp3';
   var Sound = {
-    _bells: function (events) {
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-      const ac = this._ac || (this._ac = new AC()); if (ac.state === 'suspended') ac.resume();
-      if (this._out) { try { this._out.disconnect(); } catch (e) {} } const out = ac.createGain(); out.gain.value = 0.5; out.connect(ac.destination); this._out = out;
-      const dl = ac.createDelay(); dl.delayTime.value = 0.28; const fb = ac.createGain(); fb.gain.value = 0.35;
-      dl.connect(fb); fb.connect(dl); dl.connect(out);
-      events.forEach(([t, f, len, vol]) => {
-        [[1, 1], [2.76, 0.25], [5.4, 0.08]].forEach(([m, a]) => {
-          const o = ac.createOscillator(); const g = ac.createGain();
-          o.type = 'sine'; o.frequency.value = f * m;
-          g.gain.setValueAtTime(0.0001, ac.currentTime + t);
-          g.gain.exponentialRampToValueAtTime(vol * a, ac.currentTime + t + 0.02);
-          g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + t + len);
-          o.connect(g); g.connect(out); g.connect(dl); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + len + 0.1);
-        });
-      });
-    } catch (e) {}
-  },
-    unlock: function () {
-      try {
-        var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-        var ac = this._ac || (this._ac = new AC()); if (ac.state === 'suspended') ac.resume();
-      } catch (e) {}
+    _ac: null, _buf: null, _bufP: null, _src: null, _out: null,
+    ctx: function () {
+      if (this._ac) return this._ac;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      try { this._ac = new AC(); } catch (e) { this._ac = null; }
+      return this._ac;
     },
-    _stopSound: function () { if (this._out) { try { this._out.disconnect(); } catch (e) {} this._out = null; } },
-    playNight: function () {
-    const D = 8.8, e = [];
-    [[3.9, 392], [4.5, 440], [5.1, 523]].forEach(([t, f]) => e.push([D + t, f, 1.8, 0.2]));
-    [[6.65, 784], [6.95, 988], [7.25, 1175]].forEach(([t, f]) => e.push([D + t, f, 1.4, 0.18]));
-    [587, 880, 1175, 1760].forEach((f, i) => e.push([D + 7.95 + i * 0.04, f, 2.4, 0.1]));
-    this._bells(e);
-  },
-    playChant: function () {
-    const e = [];
-    [[0.5, 659], [1.65, 784], [2.95, 988], [3.35, 1109], [3.75, 1175], [4.7, 1319], [5.1, 1568]].forEach(([t, f]) => e.push([t, f, 2.0, 0.2]));
-    [523, 659, 784, 1047, 2093].forEach((f, i) => e.push([5.7 + i * 0.03, f, 4.2, 0.12]));
-    this._bells(e);
-  }
+    unlock: function () {
+      // iPhoneのマナーモードでも曲が聞こえるようにする（対応している端末のみ）
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+      var ac = this.ctx();
+      if (ac && ac.state === 'suspended') { try { this._resumeP = ac.resume().catch(function () {}); } catch (e) {} }
+    },
+    // 音を出せる状態（running）になるまで待つ。再開できない端末では、待ちの上限で音なしのまま進む
+    whenRunning: function () {
+      var ac = this.ctx();
+      if (!ac) return Promise.resolve();
+      if (ac.state === 'running') return Promise.resolve();
+      return new Promise(function (res) {
+        var done = function () { if (ac.state === 'running') { ac.removeEventListener('statechange', done); res(); } };
+        ac.addEventListener('statechange', done);
+        if (this && this._resumeP && this._resumeP.then) this._resumeP.then(done, function () {});
+      }.bind(this));
+    },
+    loadSong: function () {
+      var self = this;
+      if (this._bufP) return this._bufP;
+      this._bufP = fetch(SONG_URL).then(function (r) { if (!r.ok) throw new Error('song'); return r.arrayBuffer(); })
+        .then(function (ab) {
+          var ac = self.ctx();
+          if (!ac) return null;
+          return new Promise(function (res, rej) { ac.decodeAudioData(ab, res, rej); });
+        })
+        .then(function (buf) { self._buf = buf; return buf; })
+        .catch(function () { self._bufP = null; return null; });
+      return this._bufP;
+    },
+    // 戻り値：今から何秒後に音が聞こえ始めるか（画面の動きをこの秒数だけ遅らせて合わせる）
+    LEAD: 0.12,
+    playSong: function () {
+      this._kill();
+      var ac = this.ctx();
+      if (!ac || !this._buf || ac.state !== 'running') return 0;
+      try {
+        var out = ac.createGain(); out.gain.value = 0.9; out.connect(ac.destination);
+        var src = ac.createBufferSource(); src.buffer = this._buf; src.connect(out);
+        var at = ac.currentTime + this.LEAD;
+        src.start(at);
+        this._src = src; this._out = out; this._startAt = at;
+        var lat = ac.outputLatency || ac.baseLatency || 0;
+        return { delay: this.LEAD + (lat > 0 && lat < 0.5 ? lat : 0), at: at, ac: ac };
+      } catch (e) { return 0; }
+    },
+    // 止めるときは0.3秒で小さくしてから止める（ぶつ切りにしない）。フェード中の音は _fading に残し、次の再生の前に必ず止める
+    _fading: [],
+    _stopSound: function () {
+      var ac = this._ac, src = this._src, out = this._out;
+      this._src = null; this._out = null;
+      if (!src || !out || !ac) return;
+      // まだ鳴り始めていなければ、開始の予約ごと取り消す（閉じたあとに鳴らさない）
+      if (ac.currentTime < (this._startAt || 0)) {
+        try { src.stop(0); } catch (e) {} try { out.disconnect(); } catch (e) {}
+        return;
+      }
+      try {
+        out.gain.setValueAtTime(out.gain.value, ac.currentTime);
+        out.gain.linearRampToValueAtTime(0.0001, ac.currentTime + 0.3);
+        src.stop(ac.currentTime + 0.32);
+        var self = this, pair = [src, out];
+        this._fading.push(pair);
+        src.onended = function () { self._fading = self._fading.filter(function (x) { return x !== pair; }); try { out.disconnect(); } catch (e) {} };
+      } catch (e) { try { out.disconnect(); } catch (e2) {} }
+    },
+    // 鳴っている音・フェード中の音を、その場ですべて止める（二重に鳴らさない）
+    _kill: function () {
+      var list = this._fading.slice();
+      if (this._src && this._out) list.push([this._src, this._out]);
+      this._src = null; this._out = null; this._fading = [];
+      list.forEach(function (x) { try { x[0].onended = null; x[0].stop(0); } catch (e) {} try { x[1].disconnect(); } catch (e) {} });
+    }
   };
 
   var st = { glitch: false, chanted: false, chantSkip: false, scene: -1, lastScene: -1,
@@ -211,7 +256,7 @@
     });
     return g2Promise;
   }
-  function loadStage() { loadG1(); loadG2(); }
+  function loadStage() { loadG1(); loadG2().then(function () { Sound.loadSong(); }); }
   var stageEl = $('#tb-stage-night');
   if (stageEl && 'IntersectionObserver' in window) {
     var stageIO = new IntersectionObserver(function (ents) {
@@ -284,11 +329,12 @@
       FS.el.style.setProperty('--fss', String(Math.max(0.6, s)));
     },
     key: function (e) { if (e.key === 'Escape') { FS.close(); } },
-    open: function () {
+    open: function (info) {
+      var delay = info && info.delay ? info.delay : 0;
       var mw = $('.tb-mw');
       if (!mw || FS.el) return;
       var w = document.createElement('div');
-      w.className = 'tb-fs tb-night1 tb-chant2';
+      w.className = 'tb-fs';
       w.setAttribute('role', 'dialog');
       w.setAttribute('aria-modal', 'true');
       w.setAttribute('aria-label', 'シオリエル顕現');
@@ -303,7 +349,10 @@
       [cl('.tb-m-riel', 'tb-fs-bg'), cl('.tb-m-dim', 'tb-fs-bg')].forEach(function (c) { if (c) w.appendChild(c); });
       var box = document.createElement('div');
       box.className = 'tb-fs-box';
-      ['.tb-m-light', '.tb-m-k', '.tb-m-p1', '.tb-m-p2', '.tb-m-st1', '.tb-m-st2', '.tb-m-st3', '.tb-m-p4a', '.tb-m-p4b']
+      var pulse = document.createElement('span');
+      pulse.className = 'tb-fs-pulse'; pulse.setAttribute('aria-hidden', 'true');
+      box.appendChild(pulse);
+      ['.tb-m-ring', '.tb-m-light', '.tb-m-k', '.tb-m-p1', '.tb-m-p2', '.tb-m-st1', '.tb-m-st2', '.tb-m-st3', '.tb-m-p4a', '.tb-m-p4b']
         .forEach(function (sel) { var c = cl(sel); if (c) box.appendChild(c); });
       w.appendChild(box);
       var nm = cl('.tb-m-name', 'tb-fs-name');
@@ -315,15 +364,36 @@
       x.type = 'button'; x.className = 'tb-fs-x'; x.setAttribute('data-act', 'closeChantFs');
       x.innerHTML = '閉じる <span aria-hidden="true">×</span>';
       w.appendChild(skip); w.appendChild(x);
+      // 音が聞こえ始める時刻に、画面の動きの始まりを合わせる
+      w.style.setProperty('--fsd', (delay > 0 ? delay : 0).toFixed(3) + 's');
       FS.prevFocus = document.activeElement;
       FS.el = w;
       FS.fit();
       document.body.appendChild(w);
+      FS.align(w, info);
       var stage = $('.tb-stage'); if (stage) stage.setAttribute('inert', '');
       document.documentElement.classList.add('tb-fs-lock');
       window.addEventListener('resize', FS.fit);
       document.addEventListener('keydown', FS.key);
       try { x.focus({ preventScroll: true }); } catch (e) { x.focus(); }
+    },
+    // 音の時計（AudioContext）を画面の時計（document.timeline）に換算し、演出の始まりを「音が聞こえ始める瞬間」に合わせる
+    // 換算できないブラウザでは、--fsd（予約の秒数＋出力の遅れ）で遅らせる方法のまま
+    align: function (w, info) {
+      if (!info || !info.ac || !w.getAnimations || !document.timeline) return;
+      var ac = info.ac, ts = null;
+      try { ts = ac.getOutputTimestamp ? ac.getOutputTimestamp() : null; } catch (e) { ts = null; }
+      if (!ts || !ts.performanceTime || ts.contextTime === undefined) return;
+      var target = ts.performanceTime + (info.at - ts.contextTime) * 1000;
+      var now = document.timeline.currentTime;
+      if (!(target > now - 100 && target < now + 1000)) return;
+      // 合わせる対象のアニメーションが1本も取れなければ、--fsd で遅らせる方法のままにする
+      var list = [];
+      try { list = w.getAnimations({ subtree: true }).filter(function (a) { return a.animationName && a.animationName.indexOf('tbF_') === 0; }); } catch (e) { list = []; }
+      if (!list.length) return;
+      w.style.setProperty('--fsd', '0s');
+      getComputedStyle(w).opacity;
+      list.forEach(function (a) { try { a.startTime = target; } catch (e) {} });
     },
     sync: function () {
       if (!FS.el) return;
@@ -334,12 +404,18 @@
     },
     close: function () {
       if (!FS.el) return;
+      Sound._stopSound();
       FS.el.remove(); FS.el = null;
       var stage = $('.tb-stage'); if (stage) stage.removeAttribute('inert');
       document.documentElement.classList.remove('tb-fs-lock');
       window.removeEventListener('resize', FS.fit);
       document.removeEventListener('keydown', FS.key);
-      var back = $('#tb-after a') || FS.prevFocus;
+      // 戻り先：結果欄のリンクが見えていればそこへ。まだ見えていなければ、物語の舞台そのものへ
+      var back = $('#tb-after a');
+      if (!back || back.closest('[hidden]') || getComputedStyle(back).visibility === 'hidden' || getComputedStyle(back.closest('#tb-after')).visibility === 'hidden') {
+        back = $('#tb-stage-night');
+        if (back && !back.hasAttribute('tabindex')) back.setAttribute('tabindex', '-1');
+      }
       if (back && back.focus) { try { back.focus({ preventScroll: true }); } catch (e) {} }
     }
   };
@@ -351,14 +427,16 @@
     onGlitch: function (el) {
       loadStage();
       whenReady(el, loadG1(), 15000, function () {
-        st.glitch = true; st.chanted = false; st.chantSkip = false; Sound.playNight();
+        st.glitch = true; st.chanted = false; st.chantSkip = false;
       });
     },
     onChant: function (el) {
+      Sound.unlock();
       var riel = stageImgsOf('shioriel-full');
       riel.forEach(loadImg);
-      whenReady(el, Promise.all(riel.map(whenLoaded)), 10000, function () {
-        st.chanted = true; Sound.playChant(); FS.open();
+      // シオリエルの絵と曲がそろってから始める（曲が読めなければ、音なしで進める）
+      whenReady(el, Promise.all(riel.map(whenLoaded).concat([Sound.loadSong(), Sound.whenRunning()])), 10000, function () {
+        st.chanted = true; FS.open(Sound.playSong());
       });
     },
     onSkip: function (el) {
