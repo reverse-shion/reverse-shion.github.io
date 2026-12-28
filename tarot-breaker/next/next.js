@@ -302,6 +302,8 @@
     onCard: function (el) {
       if (st.revealed) { cardToken++; st.revealed = false; st.faceSrc = null; return; }
       if (el && el.getAttribute('aria-busy') === 'true') return;
+      // カードを引いたら、読者の目はカードへ。しおぽんの吹き出しは閉じる（このセクションでは閉じたまま。しおぽんを押せばまた開く）
+      if (pon.open) ponUserClose();
       revealCard(el, pick(M.length, st.last));
     }
   };
