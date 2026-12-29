@@ -54,7 +54,7 @@
       // iPhoneのマナーモードでも曲が聞こえるようにする（対応している端末のみ）
       try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
       var ac = this.ctx();
-      if (ac && ac.state === 'suspended') { try { this._resumeP = ac.resume().catch(function () {}); } catch (e) {} }
+      if (ac && (ac.state === 'suspended' || ac.state === 'interrupted')) { try { this._resumeP = ac.resume().catch(function () {}); } catch (e) {} }
     },
     // 音を出せる状態（running）になるまで待つ。再開できない端末では、待ちの上限で音なしのまま進む
     whenRunning: function () {
@@ -69,7 +69,14 @@
     },
     // iPhoneでは Web Audio の音がマナーモードで消える。タップの中で無音の音声（audio要素）を流しておくと
     // 音楽の再生として扱われ、マナーモードでも曲が聞こえる。他の場面では流さない（聴いている音楽を止めないため）
+    // iPhoneのSafari（Claudeアプリ内のブラウザを含む）だけで使う。iPhone版Chromeなどでは、これを流すと曲が鳴らなくなるため使わない
+    keepOk: function () {
+      var ua = navigator.userAgent || '';
+      var ios = /iP(hone|ad|od)/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+      return ios && /Safari\//.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA\/|YaBrowser|DuckDuckGo|Line\/|FBAN|FBAV|Instagram|Twitter/.test(ua);
+    },
     keepAlive: function () {
+      if (!this.keepOk()) return;
       try {
         if (!this._keep) {
           var a = new Audio('./audio/silence.mp3');
