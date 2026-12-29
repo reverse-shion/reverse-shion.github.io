@@ -54,9 +54,16 @@
       // iPhoneのマナーモードでも曲が聞こえるようにする（対応している端末のみ）
       try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
       var ac = this.ctx();
-      if (ac && (ac.state === 'suspended' || ac.state === 'interrupted')) { try { this._resumeP = ac.resume().catch(function () {}); } catch (e) {} }
+      // 再開を待っているあいだは、重ねて呼ばない
+      if (ac && (ac.state === 'suspended' || ac.state === 'interrupted') && !this._resuming) {
+        var self = this; this._resuming = true;
+        try {
+          this._resumeP = ac.resume().catch(function () {}).then(function () { self._resuming = false; });
+        } catch (e) { this._resuming = false; }
+      }
     },
     // 音を出せる状態（running）になるまで待つ。再開できない端末では、待ちの上限で音なしのまま進む
+    isRunning: function () { var ac = this._ac; return !ac || ac.state === 'running'; },
     whenRunning: function () {
       var ac = this.ctx();
       if (!ac) return Promise.resolve();
@@ -463,7 +470,15 @@
       riel.forEach(loadImg);
       // シオリエルの絵と曲がそろってから始める（曲が読めなければ、音なしで進める）
       whenReady(el, Promise.all(riel.map(whenLoaded).concat([Sound.loadSong(), Sound.whenRunning()])), 10000, function () {
-        st.chanted = true; FS.open(Sound.playSong());
+        function start() { st.chanted = true; FS.open(Sound.playSong()); }
+        // 待っているあいだに音が中断された場合は、始める直前に最大3秒だけ回復を待つ（戻らなければ音なしで進む）
+        if (Sound.isRunning()) { start(); return; }
+        var token = startToken;
+        Sound.unlock();
+        Promise.race([Sound.whenRunning(), timeout(3000)]).then(function () {
+          if (token !== startToken || st.chanted) return;
+          start(); render();
+        });
       });
     },
     onSkip: function (el) {
