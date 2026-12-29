@@ -560,9 +560,10 @@
       </a>
 
       <!-- COLUMN -->
-      <a class="row" href="column.html"
+      <a class="row" href="#"
          data-key="column"
-         data-destination="column.html">
+         data-destination=""
+         data-soon="1">
         <span class="slit" aria-hidden="true"></span>
 
         <span class="icon" aria-hidden="true">
@@ -681,6 +682,9 @@
       drawerImg.alt = c.name;
 
       goBtn.textContent = c.go || "行く";
+      // 行き先のページがまだない門（コラム）は、「読む」を出さない（404にしない）
+      goBtn.hidden = !destination;
+      goBtn.style.display = destination ? '' : 'none';
       backBtn.textContent = c.back || "行かない";
 
       drawer.classList.add('is-open');
@@ -732,6 +736,7 @@
 
     // Arete pulse
     function pulseArete(){
+      if (prefersReducedMotion) return;
       pulseDot.animate(
         [{ boxShadow:'0 0 0 0 rgba(183,157,109,0.22)' },
          { boxShadow:'0 0 0 12px rgba(183,157,109,0.00)' }],
@@ -765,7 +770,7 @@
         const destination = row.dataset.destination;
         const key = row.dataset.key;
 
-        if (prefersReducedMotion) {
+        if (prefersReducedMotion && destination) {
           window.location.href = destination;
           return;
         }

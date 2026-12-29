@@ -169,6 +169,35 @@
       }
     });
 
+    // 閉じているパネルの中のボタンには、キーボードでも入れないようにする（見えないボタンを押せないように）
+    const syncInert = () => {
+      const hidden = !panel.classList.contains("sp-visible");
+      if (hidden) { panel.setAttribute("inert", ""); panel.setAttribute("aria-hidden", "true"); }
+      else { panel.removeAttribute("inert"); panel.removeAttribute("aria-hidden"); }
+    };
+    syncInert();
+    new MutationObserver(syncInert).observe(panel, { attributes: true, attributeFilter: ["class"] });
+
+    // Escキーでも閉じる。ただし、前面にほかの画面（記憶石・会話など）が開いていたときは、そちらだけを閉じる
+    const otherModalOpen = () =>
+      [...document.querySelectorAll('[aria-modal="true"], dialog[open], .is-open')].some((el) => {
+        if (panel.contains(el) || el.contains(panel)) return false;
+        const r = el.getBoundingClientRect();
+        const cs = getComputedStyle(el);
+        return r.width > 0 && r.height > 0 && cs.display !== "none" && cs.visibility !== "hidden";
+      });
+    let escBlocked = false;
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") escBlocked = otherModalOpen();
+    }, true);
+    window.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || e.defaultPrevented || escBlocked) return;
+      if (!panel.classList.contains("sp-visible")) return;
+      close.click();
+      // 呼び出しボタンは、パネルが閉じた後に表示されるので、表示を待ってから戻す
+      setTimeout(() => { try { toggle.focus({ preventScroll: true }); } catch (err) {} }, 0);
+    });
+
     // 閉じるボタン
     close.addEventListener("click", () => {
       if (window.ShioponCore && typeof window.ShioponCore.hidePanel === "function") {
