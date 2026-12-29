@@ -518,12 +518,16 @@
       b.type = "button";
       b.className = "sp-btn";
       b.textContent = g.name || g.url;
+      b.style.minHeight = "44px";
+      // キーの押しっぱなし（自動の連続入力）では移動しない
+      b.addEventListener("keydown", (e) => {
+        if (e.repeat && (e.key === "Enter" || e.key === " ")) e.preventDefault();
+      });
       b.addEventListener("click", () => starJumpTo(g.url));
       box.appendChild(b);
     });
     area.appendChild(box);
-    const first = box.querySelector("button");
-    if (first) { try { first.focus({ preventScroll: true }); } catch (e) {} }
+    // フォーカスは「案内して」に残す（行き先へはTabで進む）
   }
 
   // ------------------------------------------------------------

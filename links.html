@@ -349,6 +349,10 @@ header p{
 @media(prefers-reduced-motion:reduce){
   .roll-track{ animation:none; transform:none; }
   .flash{ display:none; }
+  /* 動かさないときは、枠を内容の高さに合わせて全部読めるように */
+  .roll-viewport{ height:auto; overflow:visible; }
+  .roll-track{ position:static; }
+  .roll-viewport::before, .roll-viewport::after{ display:none; }
 }
 
 /* アクション */
