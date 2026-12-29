@@ -67,6 +67,22 @@
         if (this && this._resumeP && this._resumeP.then) this._resumeP.then(done, function () {});
       }.bind(this));
     },
+    // iPhoneでは Web Audio の音がマナーモードで消える。タップの中で無音の音声（audio要素）を流しておくと
+    // 音楽の再生として扱われ、マナーモードでも曲が聞こえる。他の場面では流さない（聴いている音楽を止めないため）
+    keepAlive: function () {
+      try {
+        if (!this._keep) {
+          var a = new Audio('./audio/silence.mp3');
+          a.loop = true; a.setAttribute('playsinline', ''); a.preload = 'auto';
+          this._keep = a;
+        }
+        var p = this._keep.play();
+        if (p && p.catch) p.catch(function () {});
+      } catch (e) {}
+    },
+    keepStop: function () {
+      try { if (this._keep) this._keep.pause(); } catch (e) {}
+    },
     loadSong: function () {
       var self = this;
       if (this._bufP) return this._bufP;
@@ -85,12 +101,14 @@
     playSong: function () {
       this._kill();
       var ac = this.ctx();
-      if (!ac || !this._buf || ac.state !== 'running') return 0;
+      if (!ac || !this._buf || ac.state !== 'running') { this.keepStop(); return 0; }
       try {
         var out = ac.createGain(); out.gain.value = 0.9; out.connect(ac.destination);
         var src = ac.createBufferSource(); src.buffer = this._buf; src.connect(out);
         var at = ac.currentTime + this.LEAD;
         src.start(at);
+        var selfS = this;
+        src.onended = function () { if (selfS._src === src) selfS.keepStop(); };
         this._src = src; this._out = out; this._startAt = at;
         var lat = ac.outputLatency || ac.baseLatency || 0;
         return { delay: this.LEAD + (lat > 0 && lat < 0.5 ? lat : 0), at: at, ac: ac };
@@ -101,6 +119,7 @@
     _stopSound: function () {
       var ac = this._ac, src = this._src, out = this._out;
       this._src = null; this._out = null;
+      this.keepStop();
       if (!src || !out || !ac) return;
       // まだ鳴り始めていなければ、開始の予約ごと取り消す（閉じたあとに鳴らさない）
       if (ac.currentTime < (this._startAt || 0)) {
@@ -431,6 +450,7 @@
       });
     },
     onChant: function (el) {
+      Sound.keepAlive();
       Sound.unlock();
       var riel = stageImgsOf('shioriel-full');
       riel.forEach(loadImg);
