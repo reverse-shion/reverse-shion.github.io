@@ -495,8 +495,35 @@
     const panel = document.getElementById("shiopon-panel");
     if (!panel) return;
 
+    clearGateChoices();
     panel.classList.remove("sp-visible");
     panel.classList.add("sp-hidden");
+  }
+
+  // 「案内して」の行き先ボタン（ゲートの名前は各ページの ShioponGates から）
+  function clearGateChoices() {
+    const old = document.getElementById("sp-gate-choices");
+    if (old) old.remove();
+  }
+  function showGateChoices(gates) {
+    clearGateChoices();
+    const area = document.querySelector("#shiopon-panel .sp-dialog-area");
+    if (!area) return;
+    const box = document.createElement("div");
+    box.id = "sp-gate-choices";
+    box.className = "sp-dialog-actions sp-gate-choices";
+    gates.forEach((g) => {
+      if (!g || !g.url) return;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "sp-btn";
+      b.textContent = g.name || g.url;
+      b.addEventListener("click", () => starJumpTo(g.url));
+      box.appendChild(b);
+    });
+    area.appendChild(box);
+    const first = box.querySelector("button");
+    if (first) { try { first.focus({ preventScroll: true }); } catch (e) {} }
   }
 
   // ------------------------------------------------------------
@@ -572,11 +599,9 @@
         text: "どのゲートに行こっか？しおぽん、{name}のあとをついていくの！"
       };
 
-      speakLineObject(intro, () => {
-        const target = pickRandom(gates);
-        if (!target || !target.url) return;
-        starJumpTo(target.url);
-      });
+      // 行き先は読者が選ぶ（勝手に移動しない）。パネルを閉じれば何も起きない
+      speakLineObject(intro);
+      showGateChoices(gates);
       return;
     }
 

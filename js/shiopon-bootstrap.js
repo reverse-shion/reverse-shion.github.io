@@ -169,6 +169,20 @@
       }
     });
 
+    // 閉じているパネルの中のボタンには、キーボードでも入れないようにする（見えないボタンを押せないように）
+    const syncInert = () => {
+      const hidden = !panel.classList.contains("sp-visible");
+      if (hidden) { panel.setAttribute("inert", ""); panel.setAttribute("aria-hidden", "true"); }
+      else { panel.removeAttribute("inert"); panel.removeAttribute("aria-hidden"); }
+    };
+    syncInert();
+    new MutationObserver(syncInert).observe(panel, { attributes: true, attributeFilter: ["class"] });
+
+    // Escキーでも閉じる
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && panel.classList.contains("sp-visible")) close.click();
+    });
+
     // 閉じるボタン
     close.addEventListener("click", () => {
       if (window.ShioponCore && typeof window.ShioponCore.hidePanel === "function") {
