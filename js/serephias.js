@@ -306,9 +306,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const gateSub = document.getElementById('deepGateSub');
     if (!gateBtn || !gateSub) return;
 
-    const today = new Date();
-    const day = today.getDate();
-    const isOpen = day === 1 || day === 15;
+    // 深層部のページ（deep-gate.html）ができるまでは、開門日でも門を開かない（作者決定 2026-12-30）
+    // ページができたら、下の行を元の判定（毎月1日・15日に開く）に戻す
+    // const today = new Date();
+    // const day = today.getDate();
+    // const isOpen = day === 1 || day === 15;
+    const isOpen = false;
 
     if (isOpen) {
       gateBtn.classList.add('active');
