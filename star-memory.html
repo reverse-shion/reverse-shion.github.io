@@ -950,20 +950,6 @@
       .sm-head .memory-lead{ font-size:13.5px; letter-spacing:.02em; }
       .sm-hint{ font-size:12px; letter-spacing:.04em; }
     }
-    /* 小さい画面では案内を詰める */
-    @media (max-height:700px), (max-width:360px){
-      .sm-sheet{ padding:12px 12px calc(12px + env(safe-area-inset-bottom)); }
-      .sm-banner{ height:72px; margin:-12px -12px 8px; }
-      .sm-face{ flex-basis:54px; height:54px; }
-      .sm-say{ font-size:14px; line-height:1.6; min-height:0; }
-      .sm-gate-title{ margin:8px 0 2px; font-size:16px; }
-      .sm-gate-cap{ font-size:12.5px; line-height:1.6; }
-      .sm-acts{ margin-top:10px; }
-      .sm-go,.sm-close{ min-height:44px; }
-      .sm-close{ flex-basis:44px; }
-      .sm-sheet.greet .sm-acts{ top:10px; right:10px; }
-      .sm-sheet.greet .sm-bubble{ margin-right:50px; }
-    }
     @supports not (color: color-mix(in srgb, red 50%, blue)){
       .sm-crystal::before{ background:linear-gradient(160deg,#fff 0%,var(--c) 40%,#1a2050 100%); }
       .sm-crystal i{ background:radial-gradient(circle,rgba(170,200,255,.28),transparent 65%); }
@@ -997,6 +983,40 @@
       .sm-crystal,.is-start .sm-crystal i::after,.sm-sheet,.sm-sheet.talking .sm-mouth{ animation:none !important; }
       .sm-gate.is-deep{ transition:none; }
       .sm-map.celebrate .sm-lines line.trail,.sm-map.celebrate.all .sm-gate.touched .sm-crystal{ animation:none !important; }
+    }
+    /* 水晶の当たり判定を、隣とかぶらない幅にする */
+    .sm-gate{ width:min(136px,31%); }
+    .sm-gate.is-start{ width:min(150px,38%); }
+    .sm-gate.is-deep{ width:min(120px,27%); }
+    /* 押せるのは水晶と名前だけ（枠の空いた角で隣の門を奪わない） */
+    .sm-gate{ pointer-events:none; }
+    .sm-gate .sm-crystal,.sm-gate .sm-gate-name{ pointer-events:auto; }
+    .sm-map:not(.open) .sm-gate.is-deep .sm-crystal,.sm-map:not(.open) .sm-gate.is-deep .sm-gate-name{ pointer-events:none; }
+    .no-js .sm-gate.is-deep .sm-crystal,.no-js .sm-gate.is-deep .sm-gate-name{ pointer-events:auto; }
+    /* 左下の「みんなと話す」は、このページでは星図に重ならないよう、ページの下に置く */
+    html body #svTalkBtn{ position:relative !important; left:auto !important; bottom:auto !important; display:block !important; margin:8px auto calc(28px + env(safe-area-inset-bottom)) !important; }
+    @media (prefers-reduced-motion: reduce){ html body #svTalkBtn{ animation:none !important; } }
+    /* 狭い画面では水晶を少し小さくして、上下の門の当たり判定が重ならないようにする */
+    @media (max-width:360px){
+      .sm-crystal{ width:38px; height:58px; }
+      .is-start .sm-crystal{ width:52px; height:78px; }
+      .sm-gate{ gap:5px; }
+      .sm-gate-name{ font-size:11.5px; line-height:1.35; }
+      .is-start .sm-gate-name{ font-size:12.5px; }
+    }
+    /* 小さい画面では案内を詰める */
+    @media (max-height:700px), (max-width:360px){
+      .sm-sheet{ padding:12px 12px calc(12px + env(safe-area-inset-bottom)); }
+      .sm-banner{ height:72px; margin:-12px -12px 8px; }
+      .sm-face{ flex-basis:54px; height:54px; }
+      .sm-say{ font-size:14px; line-height:1.6; min-height:0; }
+      .sm-gate-title{ margin:8px 0 2px; font-size:16px; }
+      .sm-gate-cap{ font-size:12.5px; line-height:1.6; }
+      .sm-acts{ margin-top:10px; }
+      .sm-go,.sm-close{ min-height:44px; }
+      .sm-close{ flex-basis:44px; }
+      .sm-sheet.greet .sm-acts{ top:10px; right:10px; }
+      .sm-sheet.greet .sm-bubble{ margin-right:50px; }
     }
   </style>
 </head>
@@ -1202,7 +1222,7 @@
     /* ===== 星図：水晶を押すと、しおぽんが案内する ===== */
     document.documentElement.classList.remove("no-js");
     (() => {
-      /* しおぽんの一言（行き先ごと）。シオンが書く */
+      /* しおぽんの一言（行き先ごと） */
       const SAY = {
         official: "あっ、シオンさまだ！\nこの日のこと、しおぽん、今でも覚えてるの。",
         campus:   "シオンさま、今ごろ何してるかなぁ？\nこっそり見に行こっ！",
@@ -1224,85 +1244,81 @@
         : n >= 3 ? "おかえり！　ほら、きみの星座、ちゃんと残ってるよ！"
         : "あっ、おかえり！　今日はどこに行く？";
 
-      /* 記録：触れた水晶の順番と、奥の門の開閉だけ（AGENTS.md の例外） */
-      const KEY = "sm_star_memory_v1";
-      let rec = { order: [], seal: false };
-      try {
-        const r = JSON.parse(localStorage.getItem(KEY) || "null");
-        if (r && Array.isArray(r.order)) rec = { order: r.order.filter((k) => typeof k === "string").slice(0, 16), seal: !!r.seal };
-      } catch (e) {}
-      const save = () => { try { localStorage.setItem(KEY, JSON.stringify(rec)); } catch (e) {} };
       const map = document.getElementById("smMap");
       const sheet = document.getElementById("smSheet");
       if (!map || !sheet) return;
       const gates = [...map.querySelectorAll(".sm-gate")];
+      const byKey = (k) => gates.find((g) => g.dataset.key === k);
+      const isDeep = (g) => g.classList.contains("is-deep");
+      const KEYS = gates.map((g) => g.dataset.key);
+      const DEEP = gates.filter(isDeep).map((g) => g.dataset.key);
       const say = document.getElementById("smSay");
       const title = document.getElementById("smGateName");
       const cap = document.getElementById("smGateCap");
       const go = document.getElementById("smGo");
+      const closeBtn = document.getElementById("smClose");
       const banner = document.getElementById("smBanner");
-      gates.forEach((g) => g.style.setProperty("--art", `url(img/star-memory/${g.dataset.key}-s.webp)`));
-      const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
-      let talkTimer = 0;
-
-      /* 線：公式から各門へ、深層の門どうしも結ぶ */
+      const seal = document.getElementById("smSeal");
+      const resetBtn = document.getElementById("smReset");
+      const confirmDlg = document.getElementById("smConfirm");
       const svg = document.getElementById("smLines");
+      const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+      gates.forEach((g) => g.style.setProperty("--art", `url(img/star-memory/${g.dataset.key}-s.webp)`));
+
+      /* ---- 記録（AGENTS.md の例外）：触れた順番、奥の門の開閉、星座の台詞をいくつ伝えたか ---- */
+      const KEY = "sm_star_memory_v1";
+      const MILESTONES = [3, KEYS.length];
+      function load() {
+        let r = null;
+        try { r = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
+        const sealOpen = !!r && r.seal === true;
+        let order = [];
+        if (r && Array.isArray(r.order)) {
+          r.order.forEach((k) => {
+            if (typeof k !== "string" || !KEYS.includes(k) || order.includes(k)) return;
+            if (!sealOpen && DEEP.includes(k)) return;   // 閉じた門の記録は使わない
+            order.push(k);
+          });
+        }
+        let told = r && Number.isInteger(r.told) ? r.told : 0;
+        told = Math.max(0, Math.min(told, MILESTONES.filter((n) => order.length >= n).length));
+        return { order, seal: sealOpen, told };
+      }
+      let rec = load();
+      const save = () => { try { localStorage.setItem(KEY, JSON.stringify(rec)); } catch (e) {} };
+      /* まだ伝えていない星座の台詞 */
+      const owed = () => MILESTONES.filter((n, i) => rec.order.length >= n && i >= rec.told);
+
+      /* ---- 線 ---- */
       const pos = (g) => [parseFloat(g.style.getPropertyValue("--x")), parseFloat(g.style.getPropertyValue("--y"))];
-      const start = gates.find((g) => g.dataset.key === "official");
+      const mkLine = (a, b, cls) => {
+        const [x1, y1] = pos(a), [x2, y2] = pos(b);
+        const l = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        l.setAttribute("x1", x1); l.setAttribute("y1", y1); l.setAttribute("x2", x2); l.setAttribute("y2", y2);
+        if (cls) l.classList.add(cls);
+        svg.appendChild(l);
+        return l;
+      };
+      const start = byKey("official");
+      const coreGate = byKey("core");
       const lines = {};
       gates.forEach((g) => {
         if (g === start) return;
-        const from = g.classList.contains("is-deep") ? gates.find((h) => h.dataset.key === "core") : start;
-        if (from === g) { lines[g.dataset.key] = []; return; }
-        const [x1, y1] = pos(from), [x2, y2] = pos(g);
-        const l = document.createElementNS("http://www.w3.org/2000/svg", "line");
-        l.setAttribute("x1", x1); l.setAttribute("y1", y1); l.setAttribute("x2", x2); l.setAttribute("y2", y2);
-        if (g.classList.contains("is-deep")) l.classList.add("deep");
-        svg.appendChild(l);
-        lines[g.dataset.key] = [l];
+        const from = isDeep(g) && g !== coreGate ? coreGate : start;
+        lines[g.dataset.key] = [mkLine(from, g, isDeep(g) ? "deep" : "")];
       });
-      /* 星命核へは「始まりの町」と「時間記録殿」の間から下りる */
-      const coreGate = gates.find((g) => g.dataset.key === "core");
-      if (coreGate) {
-        const l = document.createElementNS("http://www.w3.org/2000/svg", "line");
-        const [x1, y1] = pos(start), [x2, y2] = pos(coreGate);
-        l.setAttribute("x1", x1); l.setAttribute("y1", y1); l.setAttribute("x2", x2); l.setAttribute("y2", y2);
-        l.classList.add("deep");
-        svg.appendChild(l);
-        lines.core = [l];
-      }
-
-      /* 自分だけの星座：触れた順に線でつなぐ */
-      const keys = new Set(gates.map((g) => g.dataset.key));
-      rec.order = rec.order.filter((k, i, a) => keys.has(k) && a.indexOf(k) === i);
-      const byKey = (k) => gates.find((g) => g.dataset.key === k);
-      const resetBtn = document.getElementById("smReset");
       function drawTrail() {
         svg.querySelectorAll("line.trail").forEach((l) => l.remove());
         gates.forEach((g) => g.classList.toggle("touched", rec.order.includes(g.dataset.key)));
-        for (let i = 1; i < rec.order.length; i++) {
-          const a = byKey(rec.order[i - 1]), b = byKey(rec.order[i]);
-          const [x1, y1] = pos(a), [x2, y2] = pos(b);
-          const l = document.createElementNS("http://www.w3.org/2000/svg", "line");
-          l.setAttribute("x1", x1); l.setAttribute("y1", y1); l.setAttribute("x2", x2); l.setAttribute("y2", y2);
-          l.classList.add("trail");
-          svg.appendChild(l);
-        }
+        for (let i = 1; i < rec.order.length; i++) mkLine(byKey(rec.order[i - 1]), byKey(rec.order[i]), "trail");
         resetBtn.hidden = rec.order.length === 0 && !rec.seal;
       }
-      /* 触れたときの台詞：3つ目とすべてのときは、星座の台詞を優先する */
-      let pending = "";
-      function touch(g) {
-        const k = g.dataset.key;
-        if (rec.order.includes(k)) return null;
-        rec.order.push(k);
-        save();
-        drawTrail();
-        if (rec.order.length === gates.length) pending = "all";
-        else if (rec.order.length === 3) pending = "three";
-        return null;
-      }
 
+      /* ---- 案内パネル ---- */
+      let talkTimer = 0;
+      let celebTimer = 0;
+      let leaving = false;
+      let focusDeepOnClose = false;
       function speak(text) {
         say.textContent = text;
         clearTimeout(talkTimer);
@@ -1310,55 +1326,66 @@
         sheet.classList.add("talking");
         talkTimer = setTimeout(() => sheet.classList.remove("talking"), Math.min(2600, 600 + text.length * 70));
       }
+      function openSheet() {
+        sheet.hidden = false;
+        sheet.classList.add("is-open");
+        document.body.classList.add("sm-sheet-open");
+      }
+      function clearSel() {
+        gates.forEach((h) => h.classList.remove("sel"));
+        map.classList.remove("has-sel");
+        svg.querySelectorAll("line.on").forEach((l) => l.classList.remove("on"));
+      }
       /* 案内の下に隠れないよう、目印の要素を見える位置までスクロールする */
       function keepVisible(el) {
         requestAnimationFrame(() => {
           const r = el.getBoundingClientRect();
-          const limit = window.innerHeight - sheet.offsetHeight - 16;
-          if (r.bottom > limit) window.scrollBy({ top: r.bottom - limit, behavior: calm.matches ? "auto" : "smooth" });
-          else if (r.top < 8) window.scrollBy({ top: r.top - 8, behavior: calm.matches ? "auto" : "smooth" });
+          const limit = window.innerHeight - sheet.offsetHeight - 12;
+          const b = calm.matches ? "auto" : "smooth";
+          if (r.top < 8 || r.height > limit - 8) window.scrollBy({ top: r.top - 8, behavior: b });
+          else if (r.bottom > limit) window.scrollBy({ top: r.bottom - limit, behavior: b });
         });
       }
       function select(g) {
-        gates.forEach((h) => h.classList.toggle("sel", h === g));
-        svg.querySelectorAll("line").forEach((l) => l.classList.remove("on"));
+        clearTimeout(celebTimer);
+        focusDeepOnClose = false;
+        clearSel();
+        g.classList.add("sel");
         (lines[g.dataset.key] || []).forEach((l) => l.classList.add("on"));
         map.classList.add("has-sel");
+        sheet.classList.remove("greet");
         title.textContent = g.querySelector(".sm-gate-name").textContent;
         cap.textContent = g.dataset.caption || "";
         go.href = g.getAttribute("href");
-        go.dataset.core = g.dataset.key === "core" ? "1" : "";
-        sheet.hidden = false;
-        sheet.classList.add("is-open");
-        document.body.classList.add("sm-sheet-open");
-        touch(g);
-        sheet.classList.remove("greet");
-        banner.style.setProperty("--art", `url(img/star-memory/${g.dataset.key}-l.webp)`);
+        go.dataset.core = g === coreGate ? "1" : "";
         go.textContent = g.dataset.btn || "この門へ行く";
+        banner.style.setProperty("--art", `url(img/star-memory/${g.dataset.key}-l.webp)`);
+        openSheet();
+        if (!rec.order.includes(g.dataset.key)) { rec.order.push(g.dataset.key); save(); drawTrail(); }
         speak(SAY[g.dataset.key] || "");
         try { title.focus({ preventScroll: true }); } catch (e) {}
         keepVisible(g);
       }
       /* しおぽんが話すだけの案内（来たとき・奥の門・星座ができたとき） */
       function greet(text, focus) {
-        gates.forEach((h) => h.classList.remove("sel"));
-        map.classList.remove("has-sel");
-        svg.querySelectorAll("line").forEach((l) => l.classList.remove("on"));
+        clearSel();
         sheet.classList.add("greet");
-        sheet.hidden = false;
-        sheet.classList.add("is-open");
-        document.body.classList.add("sm-sheet-open");
         title.textContent = "しおぽん";
+        openSheet();
         speak(text);
-        if (focus) try { document.getElementById("smClose").focus({ preventScroll: true }); } catch (e) {}
+        if (focus) try { closeBtn.focus({ preventScroll: true }); } catch (e) {}
       }
-      function celebrate(kind) {
+      /* 星座の台詞：まだ伝えていないものを1つ伝える（3つ目と8つ目が同時なら、続けて） */
+      function celebrate() {
+        const due = owed();
+        if (!due.length) return false;
+        const all = due[0] === KEYS.length;
+        rec.told += 1; save();
         map.classList.remove("celebrate", "all");
         void map.offsetWidth;
         map.classList.add("celebrate");
-        if (kind === "all") map.classList.add("all");
-        greet(kind === "all" ? SAY_ALL : SAY_THREE, true);
-        /* 星図全体が案内の上に収まるようにスクロール */
+        if (all) map.classList.add("all");
+        greet(all ? SAY_ALL : SAY_THREE, true);
         requestAnimationFrame(() => {
           const r = map.getBoundingClientRect();
           const room = window.innerHeight - sheet.offsetHeight - 12;
@@ -1366,65 +1393,80 @@
           window.scrollBy({ top: dy, behavior: calm.matches ? "auto" : "smooth" });
         });
         setTimeout(() => map.classList.remove("celebrate", "all"), 4000);
+        return true;
       }
       function closeSheet(back) {
         if (sheet.hidden) return;
-        const wasGate = !sheet.classList.contains("greet");
+        const wasGreet = sheet.classList.contains("greet");
         const sel = gates.find((g) => g.classList.contains("sel"));
         sheet.hidden = true;
         sheet.classList.remove("is-open", "talking");
         document.body.classList.remove("sm-sheet-open");
-        map.classList.remove("has-sel");
-        gates.forEach((g) => g.classList.remove("sel"));
-        svg.querySelectorAll("line").forEach((l) => l.classList.remove("on"));
-        if (back && sel) try { sel.focus({ preventScroll: true }); } catch (e) {}
-        /* 星座ができていたら、閉じたあとに星図全体を見せて話す */
-        if (wasGate && pending) { const k = pending; pending = ""; setTimeout(() => celebrate(k), calm.matches ? 0 : 250); }
+        clearSel();
+        if (back) {
+          const target = focusDeepOnClose ? byKey(DEEP[0]) : sel;
+          if (target) try { target.focus({ preventScroll: true }); } catch (e) {}
+        }
+        focusDeepOnClose = false;
+        /* 星座ができていたら、閉じたあとに星図全体を見せて話す（星座の台詞どうしも続けて出す） */
+        if (owed().length) {
+          clearTimeout(celebTimer);
+          celebTimer = setTimeout(() => { if (sheet.hidden && !leaving) celebrate(); }, calm.matches || wasGreet ? 0 : 250);
+        }
       }
 
       gates.forEach((g) => g.addEventListener("click", (e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
         e.preventDefault();
+        if (leaving) return;
         if (g.classList.contains("sel") && !sheet.hidden) return;
         select(g);
       }));
-      document.getElementById("smClose").addEventListener("click", () => closeSheet(true));
-      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !sheet.hidden && !document.getElementById("smConfirm").open) { e.preventDefault(); closeSheet(true); } });
+      closeBtn.addEventListener("click", () => { if (!leaving) closeSheet(true); });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !sheet.hidden && !confirmDlg.open && !leaving) { e.preventDefault(); closeSheet(true); }
+      });
       /* 星図の何もないところを押したら閉じる */
-      map.addEventListener("click", (e) => { if (e.target === map || e.target === svg) closeSheet(false); });
+      map.addEventListener("click", (e) => { if ((e.target === map || e.target === svg) && !leaving) closeSheet(false); });
 
-      /* 行く：今までと同じ遷移の演出 */
-      let leaving = false;
+      /* ---- 行く：押した時点で行き先を決める ---- */
       go.addEventListener("click", (e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-        if (calm.matches || leaving) { if (leaving) e.preventDefault(); return; }
         e.preventDefault();
-        leaving = true;
+        if (leaving) return;
+        const dest = go.href;
         const core = go.dataset.core === "1";
+        clearTimeout(celebTimer);
+        if (calm.matches) { location.assign(dest); return; }
+        leaving = true;
         document.body.classList.add(core ? "core-transition-active" : "page-fade-out");
-        setTimeout(() => location.assign(go.href), core ? 1700 : 860);
+        setTimeout(() => location.assign(dest), core ? 1700 : 860);
       });
       window.addEventListener("pageshow", () => { leaving = false; document.body.classList.remove("page-fade-out", "core-transition-active"); });
 
-      /* 奥の門 */
-      const seal = document.getElementById("smSeal");
-      function openSeal() {
-        map.classList.add("open");
-        seal.setAttribute("aria-hidden", "true");
-        seal.tabIndex = -1;
-        gates.forEach((g) => { if (g.classList.contains("is-deep")) g.removeAttribute("tabindex"); });
+      /* ---- 奥の門 ---- */
+      function setDeep(open) {
+        map.classList.toggle("open", open);
+        gates.filter(isDeep).forEach((g) => {
+          if (open) { g.removeAttribute("tabindex"); g.removeAttribute("aria-hidden"); g.inert = false; }
+          else { g.tabIndex = -1; g.setAttribute("aria-hidden", "true"); g.inert = true; }
+        });
+        if (open) { seal.setAttribute("aria-hidden", "true"); seal.tabIndex = -1; seal.inert = true; }
+        else { seal.removeAttribute("aria-hidden"); seal.tabIndex = 0; seal.inert = false; }
       }
       seal.addEventListener("click", () => {
-        rec.seal = true; save(); drawTrail();
-        openSeal();
-        closeSheet(false);
+        if (leaving) return;
+        rec.seal = true; save();
+        setDeep(true);
+        drawTrail();
+        clearTimeout(celebTimer);
+        sheet.hidden = true;
         greet(SEAL_SAY, true);
+        focusDeepOnClose = true;
         keepVisible(coreGate || map);
       });
-      gates.forEach((g) => { if (g.classList.contains("is-deep")) g.tabIndex = -1; });
 
-      /* 星座を描きなおす（確認してから） */
-      const confirmDlg = document.getElementById("smConfirm");
+      /* ---- 星座を描きなおす（確認してから） ---- */
       resetBtn.addEventListener("click", () => {
         if (typeof confirmDlg.showModal === "function") confirmDlg.showModal();
         else if (window.confirm("星座を描きなおしますか？\n今までつないだ星の記録が消え、奥の門も閉じます。")) redo();
@@ -1432,23 +1474,31 @@
       document.getElementById("smKeep").addEventListener("click", () => confirmDlg.close());
       document.getElementById("smRedo").addEventListener("click", () => { confirmDlg.close(); redo(); });
       function redo() {
-        rec = { order: [], seal: false };
-        pending = "";
+        clearTimeout(celebTimer);
+        rec = { order: [], seal: false, told: 0 };
         try { localStorage.removeItem(KEY); } catch (e) {}
-        closeSheet(false);
-        map.classList.remove("open");
-        seal.removeAttribute("aria-hidden");
-        seal.tabIndex = 0;
-        gates.forEach((g) => { if (g.classList.contains("is-deep")) g.tabIndex = -1; });
+        sheet.hidden = true;
+        sheet.classList.remove("is-open", "talking");
+        document.body.classList.remove("sm-sheet-open");
+        clearSel();
+        focusDeepOnClose = false;
+        setDeep(false);
         drawTrail();
         try { seal.focus({ preventScroll: true }); } catch (e) {}
       }
 
-      /* 再訪：前に作った星座と、奥の門を戻す */
-      if (rec.seal) openSeal();
+      /* ---- 来たとき ---- */
+      setDeep(rec.seal);
       drawTrail();
-      /* 来たとき、しおぽんがひとこと */
-      setTimeout(() => { if (sheet.hidden) greet(GREET(rec.order.length, gates.length), false); }, calm.matches ? 0 : 700);
+      save();   // 読み込みで整えた記録を書き戻す
+      /* しおぽんのひとこと。伝えそびれた星座の台詞があれば、そちらを先に */
+      function arrive() {
+        if (!sheet.hidden || leaving) return;
+        if (!celebrate()) greet(GREET(rec.order.length, KEYS.length), false);
+      }
+      setTimeout(arrive, calm.matches ? 0 : 500);
+      /* 戻るボタンで戻ってきたときも、閉じていればひとこと */
+      window.addEventListener("pageshow", (e) => { if (e.persisted) setTimeout(arrive, 300); });
     })();
   </script>
 
