@@ -914,7 +914,7 @@
     .sm-gate.sel .sm-crystal{ transform:scale(1.16); filter:drop-shadow(0 0 22px var(--c)) brightness(1.2); }
     .sm-map.has-sel .sm-gate:not(.sel){ opacity:.55; }
     .sm-gate.is-deep{ opacity:0; pointer-events:none; transform:translate(-50%,-30%) scale(.6); transition:opacity .6s, transform .6s; }
-    .sm-map.open .sm-gate.is-deep{ opacity:1; pointer-events:auto; transform:translate(-50%,-50%); }
+    .sm-map.open .sm-gate.is-deep{ opacity:1; pointer-events:none; transform:translate(-50%,-50%); }
     .sm-map.open.has-sel .sm-gate.is-deep:not(.sel){ opacity:.55; }
     .no-js .sm-gate.is-deep{ opacity:1; pointer-events:auto; transform:translate(-50%,-50%); }
     .sm-seal{ position:absolute; left:50%; top:92%; transform:translate(-50%,-50%); min-height:44px; padding:0 22px; border-radius:999px; border:1px solid rgba(240,220,160,.55); background:rgba(10,12,34,.55); color:#f6e7bd; font:inherit; font-size:13px; letter-spacing:.14em; white-space:nowrap; cursor:pointer; z-index:3; transition:opacity .4s; }
@@ -1518,9 +1518,13 @@
         if (focus) try { closeBtn.focus({ preventScroll: true }); } catch (e) {}
       }
       function unshrink() {
+        /* 縮小は一瞬で解く（戻る途中の大きさで水晶の位置を計算しないように） */
+        map.style.transition = "none";
         map.style.transform = "";
         map.style.removeProperty("--k");
         map.classList.remove("celebrate", "all");
+        void map.offsetWidth;
+        requestAnimationFrame(() => { map.style.transition = ""; });
       }
       /* 星座の台詞：まだ伝えていないものを1つ伝える（3つ目と8つ目が同時なら、続けて） */
       function celebrate() {
@@ -1607,8 +1611,6 @@
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape" && !sheet.hidden && !confirmDlg.open && !leaving && !skitOpen()) { e.preventDefault(); closeSheet(true); }
       });
-      /* 星図の何もないところを押したら閉じる */
-      map.addEventListener("click", (e) => { if ((e.target === map || e.target === svg) && !leaving) closeSheet(false); });
 
       /* ---- 行く：押した時点で行き先を決める ---- */
       go.addEventListener("click", (e) => {
@@ -1684,6 +1686,8 @@
         if (open === wasSkit) return;
         wasSkit = open;
         if (mainEl) mainEl.inert = open;   // 背後の星図・リンクへフォーカスや操作が行かないように
+        const entry = document.getElementById("svTalkBtn");
+        if (entry) entry.inert = open;      // 右上の入口にも、スキットの中からフォーカスが抜けないように
         if (open) { clearTimeout(celebTimer); unshrink(); return; }
         /* 閉じたら、フォーカスを右上の入口へ戻し、待っていた星座の台詞を出す */
         setTimeout(() => {
@@ -1693,6 +1697,20 @@
         clearTimeout(celebTimer);
         celebTimer = setTimeout(tryCelebrate, 0);
       }
+      /* スキットが開いている間は、Tab／Shift+Tab のフォーカスをスキットの中で一周させる */
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Tab" || !skitOpen()) return;
+        const panel = document.querySelector(".sv-overlay-panel");
+        if (!panel) return;
+        const f = [...panel.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+          .filter((el) => !el.disabled && el.offsetParent !== null);
+        const i = f.indexOf(document.activeElement);
+        if (!f.length) { e.preventDefault(); e.stopPropagation(); panel.focus(); return; }
+        if (e.shiftKey ? i <= 0 : (i === -1 || i === f.length - 1)) {
+          e.preventDefault(); e.stopPropagation();
+          (e.shiftKey ? f[f.length - 1] : f[0]).focus();
+        }
+      }, true);
       const skitWatch = new MutationObserver(onSkitChange);
       skitWatch.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["aria-hidden"], childList: true });
 
