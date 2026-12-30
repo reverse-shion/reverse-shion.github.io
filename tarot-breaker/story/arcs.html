@@ -62,8 +62,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 .top a:hover{color:var(--paper)}
 
 /* 題 */
-.intro{padding:14px 0 0;text-align:center}
-h1{margin:0;font-family:var(--mincho);font-weight:500;font-size:15px;line-height:1.5;letter-spacing:.32em;text-indent:.32em;color:var(--gilt-hi)}
+.intro{padding:4px 0 0;text-align:center}
+h1{margin:0;line-height:1}
+h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop-shadow(0 0 14px rgba(150,130,255,.25))}
+.orn{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px auto 0;font-family:var(--mincho);font-size:13px;font-weight:500;letter-spacing:.34em;text-indent:.34em;color:var(--gilt-hi)}
+.orn::before,.orn::after{content:"";width:38px;height:1px;background:linear-gradient(90deg,transparent,var(--gilt))}
+.orn::after{transform:scaleX(-1)}
 .ask{margin:0 0 clamp(14px,3vh,28px);text-align:center;font-family:var(--mincho);font-weight:500;font-size:clamp(18px,5.6vw,26px);line-height:1.5;letter-spacing:.1em;white-space:nowrap;color:var(--paper);text-shadow:0 0 18px rgba(180,170,255,.25)}
 
 .table{position:relative;margin:10px 0 0;padding:0}
@@ -157,10 +161,26 @@ h1{margin:0;font-family:var(--mincho);font-weight:500;font-size:15px;line-height
 .front .arc-en.long{letter-spacing:.04em}
 .rv-info{position:relative;width:min(100%,480px);opacity:0;transform:translateY(8px);transition:opacity .5s,transform .5s}
 .reveal.shown .rv-info{opacity:1;transform:none}
-.rv-lead{margin:22px 0 4px;font-size:13px;color:var(--mist);text-align:center}
+.rv-quote{margin:22px 0 0;text-align:center}
+.rv-quote q{display:block;quotes:none;font-family:var(--mincho);font-size:clamp(17px,4.8vw,21px);line-height:1.75;letter-spacing:.04em;color:var(--paper);text-shadow:0 0 16px rgba(180,170,255,.22)}
+.rv-quote small{display:block;margin-top:8px;font-size:12px;color:var(--gilt)}
+.rv-go{display:flex;flex-direction:column;gap:10px;margin:20px auto 0;width:min(100%,320px)}
+.rv-go .btn{width:100%}
+.rv-more{margin:22px 0 0;border-top:1px solid rgba(201,164,92,.25)}
+.rv-more summary{display:flex;align-items:center;justify-content:space-between;min-height:52px;cursor:pointer;list-style:none;font-size:13px;color:var(--mist)}
+.rv-more summary::-webkit-details-marker{display:none}
+.rv-more summary::after{content:"";width:7px;height:7px;border:solid var(--gilt);border-width:0 1px 1px 0;transform:rotate(45deg);transition:transform .2s;margin-right:4px}
+.rv-more[open] summary::after{transform:rotate(-135deg)}
+.rv-more[hidden]{display:none}
+/* 星が集まって顕現する */
+.spark{position:fixed;left:0;top:0;width:3px;height:3px;border-radius:50%;background:#fff6dc;box-shadow:0 0 8px 2px rgba(255,226,160,.85);pointer-events:none;z-index:51;
+  transition:transform .75s cubic-bezier(.55,0,.75,.4),opacity .75s ease-in}
+.burst{position:absolute;left:50%;top:50%;width:40%;aspect-ratio:1;margin:-20% 0 0 -20%;border-radius:50%;pointer-events:none;z-index:3;opacity:0;
+  background:radial-gradient(circle,rgba(255,244,214,.95) 0%,rgba(255,214,140,.55) 30%,rgba(170,150,255,0) 70%)}
+.burst.go{animation:burst .7s ease-out forwards}
+@keyframes burst{0%{opacity:0;transform:scale(.3)}25%{opacity:1}100%{opacity:0;transform:scale(3.2)}}
 .rv-eps{list-style:none;margin:0;padding:0}
-.rv-eps a{display:flex;align-items:center;gap:14px;min-height:58px;padding:12px 2px;border-top:1px solid rgba(201,164,92,.25)}
-.rv-eps li:last-child a{border-bottom:1px solid rgba(201,164,92,.25)}
+.rv-eps a{display:flex;align-items:center;gap:14px;min-height:54px;padding:10px 2px;border-top:1px solid rgba(154,149,189,.16)}
 .rv-eps .no{flex:none;width:3.6em;font-size:12px;color:var(--gilt)}
 .rv-eps .tt{flex:1;font-family:var(--mincho);font-size:15px;line-height:1.55}
 .rv-eps .go{flex:none;font-size:18px;color:var(--gilt)}
@@ -172,6 +192,7 @@ h1{margin:0;font-family:var(--mincho);font-weight:500;font-size:15px;line-height
 </head>
 <body>
 <div class="sky" id="sky" aria-hidden="true"></div>
+<noscript><style>.first{min-height:0}.table{display:none}</style><p class="wrap" style="margin-top:24px;color:#9a95bd">カードを引くにはJavaScriptを有効にしてください。<a href="https://ncode.syosetu.com/n8578lq/" style="color:#ead7a4">小説家になろうの目次から読む</a></p></noscript>
 <header class="top">
   <a href="../index.html">← 公式トップへ</a>
 </header>
@@ -179,7 +200,8 @@ h1{margin:0;font-family:var(--mincho);font-weight:500;font-size:15px;line-height
 <main class="wrap" id="main">
   <div class="first">
   <section class="intro">
-    <h1>カードで読むタロブレ</h1>
+    <h1><img src="../img/card-index/logo.webp" width="560" height="219" alt="TAROT BREAKER タロットブレイカー"></h1>
+    <p class="orn">カードで読む物語</p>
   </section>
 
   <section class="table" aria-label="カードを引く">
@@ -219,12 +241,20 @@ h1{margin:0;font-family:var(--mincho);font-weight:500;font-size:15px;line-height
       <div class="face front"><span class="print" aria-hidden="true"><img id="rvImg" alt=""><span class="arc-number" id="rvNum"></span><span class="arc-title"><span class="arc-ja" id="rvJa"></span><span class="arc-en" id="rvEn"></span></span></span></div>
       <div class="face back"><img src="../img/card-index/back.webp" alt=""></div>
     </div>
+    <span class="burst" id="burst" aria-hidden="true"></span>
   </div>
   <div class="rv-info">
     <h2 class="sr" id="rvName"></h2>
-    <p class="rv-lead" id="rvLead"></p>
-    <ul class="rv-eps" id="rvEps"></ul>
-    <div class="rv-acts"><button class="btn" id="rvBack" type="button">カードを戻す</button></div>
+    <figure class="rv-quote"><q id="rvQuote"></q><small id="rvFrom"></small></figure>
+    <div class="rv-go">
+      <a class="btn solid" id="rvRead" href="#">この話を読む</a>
+      <a class="btn" href="https://ncode.syosetu.com/n8578lq/1/">第1話から読む</a>
+    </div>
+    <details class="rv-more" id="rvMore">
+      <summary id="rvMoreSum"></summary>
+      <ul class="rv-eps" id="rvEps"></ul>
+    </details>
+    <div class="rv-acts"><button class="btn text" id="rvBack" type="button">カードを戻す</button></div>
   </div>
 </div>
 
@@ -256,6 +286,7 @@ h1{margin:0;font-family:var(--mincho);font-weight:500;font-size:15px;line-height
     ["XX","審判","Judgement","judgement",[3,37]]
   ].map(function (c, i) { return { i: i, num: c[0], ja: c[1], en: c[2], key: c[3], eps: c[4] }; });
 
+  var QUOTE = {"fool": {"ep": 38, "q": "「そっか……泣くのも、帰ってくる音なんだね」"}, "magician": {"ep": 36, "q": "《未来は……もう固定されてしまったの？》"}, "high-priestess": {"ep": 46, "q": "「あなたは思い出さない方がいいわ」"}, "empress": {"ep": 27, "q": "「泣きながら布を引き裂いた夜を、君は語らない」"}, "emperor": {"ep": 34, "q": "「迷い続ける者に、未来を選ぶ資格はない」"}, "hierophant": {"ep": 29, "q": "「勝手に生まれたなら、勝手に消えるな」"}, "lovers": {"ep": 6, "q": "「ここにいるだけなら、失わない」"}, "chariot": {"ep": 25, "q": "（今のオレなら、勝てるはずだった）"}, "strength": {"ep": 17, "q": "「やっぱり。君の中に、星がある。」"}, "hermit": {"ep": 4, "q": "《……見ないでくれて、助かった》"}, "wheel-of-fortune": {"ep": 40, "q": "「世界はもう、おまえを普通の人間として数えていない」"}, "justice": {"ep": 2, "q": "正しさを模した、黒い刃が雨のように降り注ぐ。"}, "hanged-man": {"ep": 9, "q": "「……みんなが好きなのは、リラであって、私じゃない」"}, "death": {"ep": 13, "q": "《Eteraの文面で、別れ話送った》"}, "temperance": {"ep": 5, "q": "「笑ってたら、平気なふりが上手くなった」"}, "devil": {"ep": 7, "q": "「欲しいって思う自分が、いちばん嫌い」"}, "tower": {"ep": 11, "q": "《明日のあなたは、占いません。》"}, "star": {"ep": 23, "q": "星が、人の形を選んだかのような存在。"}, "moon": {"ep": 44, "q": "「思い出さなくていいって、誰のため？」"}, "sun": {"ep": 24, "q": "「この星を、守って」"}, "judgement": {"ep": 37, "q": "《好きだった気持ちは、消さなくていい》"}};
   /* 全51話（題名は「小説家になろう」の公開版） */
   var EP = {
     1:["正義","揺れる秤、眠れる刃 ― 星の声が泣いた夜"],2:["正義（Justice II）","傾く刃、息の居場所 ― 正しさは誰のために"],
@@ -448,9 +479,17 @@ h1{margin:0;font-family:var(--mincho);font-weight:500;font-size:15px;line-height
     $("rvName").textContent = c.ja + "（" + c.en + "）";
     $("rvJa").textContent = c.ja;
     $("rvEn").textContent = c.en; $("rvEn").classList.toggle("long", c.en.length >= 14);
-    $("rvLead").textContent = "この札が鍵になる物語（" + c.eps.length + "話）";
+    var qq = QUOTE[c.key] || { ep: c.eps[0], q: "" };
+    $("rvQuote").textContent = qq.q;
+    $("rvQuote").parentNode.hidden = !qq.q;
+    $("rvFrom").textContent = "第" + qq.ep + "話より";
+    $("rvRead").href = URL(qq.ep);
+    $("rvRead").textContent = "第" + qq.ep + "話を読む";
+    var others = c.eps.filter(function (n) { return n !== qq.ep; });
+    $("rvMore").hidden = !others.length; $("rvMore").open = false;
+    $("rvMoreSum").textContent = "この札が鍵になるほかの話（" + others.length + "話）";
     var ul = $("rvEps"); ul.textContent = "";
-    c.eps.forEach(function (n) {
+    others.forEach(function (n) {
       var li = el("li"), a = el("a"); a.href = URL(n);
       a.appendChild(el("span", "no", "第" + n + "話"));
       a.appendChild(el("span", "tt mincho", EP[n][1]));
@@ -485,16 +524,36 @@ h1{margin:0;font-family:var(--mincho);font-weight:500;font-size:15px;line-height
       c3d.style.transition = calm.matches ? "none" : "transform .55s cubic-bezier(.2,.7,.2,1)";
       c3d.style.transform = "";
       c3dIn.style.transition = calm.matches ? "none" : "";
-      later(function () { c3dIn.classList.remove("flip"); }, flip && !calm.matches ? 420 : 0);
+      if (flip && !calm.matches) gather();
+      later(function () { c3dIn.classList.remove("flip"); }, flip && !calm.matches ? 700 : 0);
       later(function () {
         c3d.classList.add("glow"); rv.classList.add("shown");
         try { $("rvClose").focus({ preventScroll: true }); } catch (e) {}
-      }, calm.matches ? 0 : (flip ? 1300 : 350));
+      }, calm.matches ? 0 : (flip ? 1500 : 350));
     });
+  }
+  /* 周りの星がカードへ集まり、光がはじける */
+  function gather() {
+    var r = c3d.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    var vw = window.innerWidth, vh = window.innerHeight, list = [];
+    for (var k = 0; k < 22; k++) {
+      var sp = el("span", "spark");
+      var ang = Math.random() * Math.PI * 2, dist = Math.max(vw, vh) * (0.35 + Math.random() * 0.45);
+      var x = cx + Math.cos(ang) * dist, y = cy + Math.sin(ang) * dist * 0.8;
+      sp.style.transform = "translate(" + x + "px," + y + "px)";
+      sp.style.transitionDelay = (Math.random() * 0.2).toFixed(2) + "s";
+      rv.appendChild(sp); list.push(sp);
+    }
+    void rv.offsetWidth;
+    list.forEach(function (sp) { sp.style.transform = "translate(" + cx + "px," + cy + "px) scale(.4)"; sp.style.opacity = "0"; });
+    later(function () { var b = $("burst"); b.classList.remove("go"); void b.offsetWidth; b.classList.add("go"); }, 640);
+    later(function () { list.forEach(function (sp) { sp.remove(); }); }, 1200);
   }
   function closeReveal() {
     if (rv.hidden) return;
     timers.forEach(clearTimeout); timers = [];
+    [].forEach.call(rv.querySelectorAll(".spark"), function (sp) { sp.remove(); });
+    $("burst").classList.remove("go");
     rv.classList.remove("on", "shown");
     var done = function () {
       rv.hidden = true;
