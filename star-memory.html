@@ -917,7 +917,7 @@
     .sm-map.open .sm-gate.is-deep{ opacity:1; pointer-events:auto; transform:translate(-50%,-50%); }
     .sm-map.open.has-sel .sm-gate.is-deep:not(.sel){ opacity:.55; }
     .no-js .sm-gate.is-deep{ opacity:1; pointer-events:auto; transform:translate(-50%,-50%); }
-    .sm-seal{ position:absolute; left:50%; top:89%; transform:translate(-50%,-50%); min-height:44px; padding:0 22px; border-radius:999px; border:1px solid rgba(240,220,160,.55); background:rgba(10,12,34,.55); color:#f6e7bd; font:inherit; font-size:13px; letter-spacing:.14em; white-space:nowrap; cursor:pointer; z-index:3; transition:opacity .4s; }
+    .sm-seal{ position:absolute; left:50%; top:90%; transform:translate(-50%,-50%); min-height:44px; padding:0 22px; border-radius:999px; border:1px solid rgba(240,220,160,.55); background:rgba(10,12,34,.55); color:#f6e7bd; font:inherit; font-size:13px; letter-spacing:.14em; white-space:nowrap; cursor:pointer; z-index:3; transition:opacity .4s; }
     .sm-map.open .sm-seal{ opacity:0; pointer-events:none; }
     .no-js .sm-seal{ display:none; }
     .sm-lines line.trail{ stroke:rgba(255,226,150,.9); stroke-dasharray:none; stroke-width:1.6; }
@@ -988,9 +988,32 @@
       .sm-map.celebrate .sm-lines line.trail,.sm-map.celebrate.all .sm-gate.touched .sm-crystal{ animation:none !important; }
     }
     @media (max-width:760px){ .star{ filter:none; } .orb{ filter:blur(16px); } }
+    .memory-main{ padding-top:calc(18px + env(safe-area-inset-top)) !important; overflow-x:clip; }
+    /* ===== 見出し：文字だけ。光が流れて、特別な場所だと感じさせる ===== */
+    .sm-head{ position:relative; text-align:center; padding:6px 0 0; }
+    .sm-title{ margin:0; font-size:clamp(34px,10vw,52px); font-weight:700; letter-spacing:.22em; padding-left:.22em; line-height:1.2;
+      background:linear-gradient(100deg,#e9eeff 0%,#e9eeff 38%,#fff7dc 47%,#ffffff 50%,#fff7dc 53%,#e9eeff 62%,#e9eeff 100%); background-size:260% 100%;
+      -webkit-background-clip:text; background-clip:text; color:transparent; animation:smShine 6s ease-in-out infinite;
+      filter:drop-shadow(0 0 14px rgba(150,200,255,.45)); }
+    .sm-sub{ margin:6px 0 0; font-size:11px; letter-spacing:.42em; padding-left:.42em; color:rgba(220,230,255,.7); }
+    @keyframes smShine{ 0%,15%{ background-position:100% 0; } 60%,100%{ background-position:0 0; } }
+    @supports not ((-webkit-background-clip:text) or (background-clip:text)){ .sm-title{ color:#f4f6ff; background:none; } }
+    /* ===== 星図の舞台：クリスタルが自然に生える、星の国の夜の街 ===== */
+    .sm-map::before{ content:""; position:absolute; left:50%; top:6%; width:100vw; max-width:900px; height:100%; transform:translateX(-50%); z-index:0; pointer-events:none;
+      background:url(img/star-memory/town-bg.webp) center 60%/cover no-repeat; opacity:.55;
+      -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 30%,#000 75%,transparent 100%); mask-image:linear-gradient(180deg,transparent 0%,#000 30%,#000 75%,transparent 100%); }
+    .sm-lines{ z-index:1; }
+    /* 水晶を大きく */
+    .sm-map{ height:clamp(540px,138vw,700px); }
+    .sm-crystal{ width:60px; height:90px; --cw:60px; }
+    .is-start .sm-crystal{ width:80px; height:120px; --cw:80px; }
+    .sm-crystal i{ width:150px; height:150px; margin:-75px 0 0 -75px; }
+    .sm-gate-name{ font-size:13px; }
+    .is-start .sm-gate-name{ font-size:15px; }
+    @media (prefers-reduced-motion: reduce){ .sm-title{ animation:none; background-position:50% 0; } }
     /* 水晶の当たり判定を、隣とかぶらない幅にする */
     .sm-gate{ width:min(136px,31%); }
-    .sm-gate.is-start{ width:min(150px,38%); }
+    .sm-gate.is-start{ width:min(150px,34%); }
     .sm-gate.is-deep{ width:min(120px,27%); }
     /* 押せるのは水晶と名前だけ（枠の空いた角で隣の門を奪わない） */
     .sm-gate{ pointer-events:none; gap:0 !important; }
@@ -1007,8 +1030,9 @@
     @media (prefers-reduced-motion: reduce){ html body #svTalkBtn{ animation:none !important; } }
     /* 狭い画面では水晶を少し小さくして、上下の門の当たり判定が重ならないようにする */
     @media (max-width:360px){
-      .sm-crystal{ width:44px; height:58px; --cw:38px; }
-      .is-start .sm-crystal{ width:52px; height:78px; --cw:52px; }
+      .sm-crystal{ width:50px; height:74px; --cw:50px; }
+      .is-start .sm-crystal{ width:64px; height:96px; --cw:64px; }
+      .sm-crystal i{ width:120px; height:120px; margin:-60px 0 0 -60px; }
       .sm-gate-name{ padding-top:17px; }
       .sm-gate-name{ font-size:11.5px; line-height:1.35; }
       .is-start .sm-gate-name{ font-size:12.5px; }
@@ -1038,11 +1062,9 @@
   <div class="core-transition" aria-hidden="true"></div>
 
   <main class="memory-main">
-    <header class="memory-header sm-head">
-      <h1 class="memory-title">星の記憶</h1>
-      <p class="memory-subtitle">ASTER MEMORY</p>
-      <p class="memory-lead">まだ、誰のものでもない星座がある。<br /><br />あなたが選び、歩いた道が、<br />やがて、その星座になる。</p>
-      <p class="sm-hint">✧ 気になる水晶に触れてみてください。</p>
+    <header class="sm-head">
+      <h1 class="sm-title">星の記憶</h1>
+      <p class="sm-sub">ASTER MEMORY</p>
     </header>
 
     <section class="sm-map" id="smMap" aria-label="星図">
@@ -1051,31 +1073,31 @@
           <span class="sm-crystal" aria-hidden="true"><i></i><b class="sm-art"></b></span>
           <span class="sm-gate-name">TAROT BREAKER 公式</span>
         </a>
-        <a class="sm-gate" href="campus.html" data-key="campus" data-caption="シオンたちが過ごす、大学での日常。" data-btn="校内を歩く" style="--c:#b595ff;--x:24%;--y:15%">
+        <a class="sm-gate" href="campus.html" data-key="campus" data-caption="シオンたちが過ごす、大学での日常。" data-btn="校内を歩く" style="--c:#b595ff;--x:22%;--y:13%">
           <span class="sm-crystal" aria-hidden="true"><i></i><b class="sm-art"></b></span>
           <span class="sm-gate-name">TAROT BREAKER Campus</span>
         </a>
-        <a class="sm-gate" href="di/di.html" data-key="aru" data-caption="リズムに合わせて、DiCoと共鳴するゲーム。" data-btn="DiCoと遊ぶ" style="--c:#58f0ff;--x:76%;--y:15%">
+        <a class="sm-gate" href="di/di.html" data-key="aru" data-caption="リズムに合わせて、DiCoと共鳴するゲーム。" data-btn="DiCoと遊ぶ" style="--c:#58f0ff;--x:78%;--y:13%">
           <span class="sm-crystal" aria-hidden="true"><i></i><b class="sm-art"></b></span>
           <span class="sm-gate-name">ARU</span>
         </a>
-        <a class="sm-gate" href="starting-town.html" data-key="discord" data-caption="仲間が集うDiscordの広場と、記憶の泉へ。" data-btn="町を訪れる" style="--c:#74e8c9;--x:24%;--y:64%">
+        <a class="sm-gate" href="starting-town.html" data-key="discord" data-caption="仲間が集うDiscordの広場と、記憶の泉へ。" data-btn="町を訪れる" style="--c:#74e8c9;--x:22%;--y:63%">
           <span class="sm-crystal" aria-hidden="true"><i></i><b class="sm-art"></b></span>
           <span class="sm-gate-name">Discord「始まりの町」</span>
         </a>
-        <a class="sm-gate" href="links.html" data-key="time" data-caption="最新話と、これまでの歩みが刻まれる場所。" data-btn="記録を辿る" style="--c:#ffbd78;--x:76%;--y:64%">
+        <a class="sm-gate" href="links.html" data-key="time" data-caption="最新話と、これまでの歩みが刻まれる場所。" data-btn="記録を辿る" style="--c:#ffbd78;--x:78%;--y:63%">
           <span class="sm-crystal" aria-hidden="true"><i></i><b class="sm-art"></b></span>
           <span class="sm-gate-name">時間記録殿</span>
         </a>
-        <a class="sm-gate is-deep" href="serephias-chamber.html" data-key="oracle" data-caption="今のあなたへ、セレフィアスからひとつの言葉を。" data-btn="お告げを受ける" style="--c:#d6a6ff;--x:22%;--y:89%">
+        <a class="sm-gate is-deep" href="serephias-chamber.html" data-key="oracle" data-caption="今のあなたへ、セレフィアスからひとつの言葉を。" data-btn="お告げを受ける" style="--c:#d6a6ff;--x:20%;--y:91%">
           <span class="sm-crystal" aria-hidden="true"><i></i><b class="sm-art"></b></span>
           <span class="sm-gate-name">セレフィアスのお告げの間</span>
         </a>
-        <a class="sm-gate is-deep" href="cosmic-resonance-tunnel.html" data-key="core" data-caption="TAROT BREAKERの根底に流れる、詩韻の思想。" data-btn="想いの原点へ" style="--c:#f0dca0;--x:50%;--y:89%">
+        <a class="sm-gate is-deep" href="cosmic-resonance-tunnel.html" data-key="core" data-caption="TAROT BREAKERの根底に流れる、詩韻の思想。" data-btn="想いの原点へ" style="--c:#f0dca0;--x:50%;--y:91%">
           <span class="sm-crystal" aria-hidden="true"><i></i><b class="sm-art"></b></span>
           <span class="sm-gate-name">星命核</span>
         </a>
-        <a class="sm-gate is-deep" href="library.html" data-key="library" data-caption="声にならなかった想いと、誰にも届かなかった祈りが静かに並ぶ場所。" data-btn="記憶をひらく" style="--c:#9fc7ff;--x:78%;--y:89%">
+        <a class="sm-gate is-deep" href="library.html" data-key="library" data-caption="声にならなかった想いと、誰にも届かなかった祈りが静かに並ぶ場所。" data-btn="記憶をひらく" style="--c:#9fc7ff;--x:80%;--y:91%">
           <span class="sm-crystal" aria-hidden="true"><i></i><b class="sm-art"></b></span>
           <span class="sm-gate-name">星命の記憶図書館</span>
         </a>
