@@ -893,7 +893,7 @@
     /* ===== 星図（始まりの町） ===== */
     .sm-head{ text-align:center; }
     .sm-head .memory-title{ font-size:clamp(28px,8vw,44px); letter-spacing:.12em; }
-    .sm-map{ position:relative; width:min(100%,560px); margin:8px auto 0; height:clamp(500px,118vw,640px); }
+    .sm-map{ transition:transform .4s ease; position:relative; width:min(100%,560px); margin:8px auto 0; height:clamp(500px,118vw,640px); }
     .sm-lines{ position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
     .sm-lines line{ stroke:rgba(200,220,255,.22); stroke-width:.35; vector-effect:non-scaling-stroke; stroke-width:1; stroke-dasharray:3 5; transition:stroke .4s, opacity .4s; }
     .sm-lines line.on{ stroke:rgba(255,236,190,.85); stroke-dasharray:none; }
@@ -903,7 +903,7 @@
     .sm-crystal{ position:relative; width:46px; height:70px; display:block; animation:smFloat 5s ease-in-out infinite; animation-delay:calc(var(--y) * -0.05s); transition:transform .35s, filter .35s; }
     .sm-crystal::before{ content:""; position:absolute; inset:0; clip-path:polygon(50% 0,100% 28%,82% 100%,18% 100%,0 28%); background:linear-gradient(160deg,#fff 0%,var(--c) 38%,color-mix(in srgb,var(--c) 45%,#0a0f2e) 100%); }
     .sm-crystal i{ position:absolute; left:50%; top:50%; width:120px; height:120px; margin:-60px 0 0 -60px; border-radius:50%; background:radial-gradient(circle,color-mix(in srgb,var(--c) 35%,transparent),transparent 65%); z-index:-1; pointer-events:none; }
-    .is-start .sm-crystal{ width:62px; height:94px; }
+    .is-start .sm-crystal{ width:62px; height:94px; --cw:62px; }
     .is-start .sm-crystal i::after{ content:""; position:absolute; inset:18px; border-radius:50%; border:1px solid color-mix(in srgb,var(--c) 80%,#fff); animation:smRing 2.4s ease-out infinite; }
     .sm-gate-name{ word-break:keep-all; overflow-wrap:anywhere; font-size:12.5px; line-height:1.45; letter-spacing:.06em; text-align:center; text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 8px rgba(0,0,0,.7); }
     .is-start .sm-gate-name{ font-size:14px; font-weight:600; }
@@ -989,8 +989,13 @@
     .sm-gate.is-start{ width:min(150px,38%); }
     .sm-gate.is-deep{ width:min(120px,27%); }
     /* 押せるのは水晶と名前だけ（枠の空いた角で隣の門を奪わない） */
-    .sm-gate{ pointer-events:none; }
+    .sm-gate{ pointer-events:none; gap:0 !important; }
     .sm-gate .sm-crystal,.sm-gate .sm-gate-name{ pointer-events:auto; }
+    /* 押せる幅は最低44px。見た目の水晶は ::before で内側に描く */
+    .sm-gate .sm-crystal{ min-width:44px; }
+    .sm-gate .sm-crystal::before{ left:50%; right:auto; width:var(--cw,46px); transform:translateX(-50%); }
+    .sm-gate .sm-art{ left:50%; right:auto; width:calc(var(--cw,46px) - 6px); transform:translateX(-50%); }
+    .sm-gate-name{ min-width:44px; margin-top:-12px; padding-top:20px; }
     .sm-map:not(.open) .sm-gate.is-deep .sm-crystal,.sm-map:not(.open) .sm-gate.is-deep .sm-gate-name{ pointer-events:none; }
     .no-js .sm-gate.is-deep .sm-crystal,.no-js .sm-gate.is-deep .sm-gate-name{ pointer-events:auto; }
     /* 左下の「みんなと話す」は、このページでは星図に重ならないよう、ページの下に置く */
@@ -998,9 +1003,9 @@
     @media (prefers-reduced-motion: reduce){ html body #svTalkBtn{ animation:none !important; } }
     /* 狭い画面では水晶を少し小さくして、上下の門の当たり判定が重ならないようにする */
     @media (max-width:360px){
-      .sm-crystal{ width:38px; height:58px; }
-      .is-start .sm-crystal{ width:52px; height:78px; }
-      .sm-gate{ gap:5px; }
+      .sm-crystal{ width:44px; height:58px; --cw:38px; }
+      .is-start .sm-crystal{ width:52px; height:78px; --cw:52px; }
+      .sm-gate-name{ padding-top:17px; }
       .sm-gate-name{ font-size:11.5px; line-height:1.35; }
       .is-start .sm-gate-name{ font-size:12.5px; }
     }
@@ -1387,13 +1392,21 @@
         if (all) map.classList.add("all");
         greet(all ? SAY_ALL : SAY_THREE, true);
         requestAnimationFrame(() => {
+          map.style.transform = "";
           const r = map.getBoundingClientRect();
-          const room = window.innerHeight - sheet.offsetHeight - 12;
-          const dy = r.height <= room - 8 ? r.bottom - room : r.top - 8;
+          const room = window.innerHeight - sheet.offsetHeight - 16;
+          /* 星図全体が案内の上に収まらない画面では、演出の間だけ星図を縮める */
+          const k = Math.min(1, room / r.height);
+          if (k < 1) { map.style.transformOrigin = "50% 0"; map.style.transform = `scale(${Math.max(k, 0.6).toFixed(3)})`; }
+          const dy = k < 1 ? r.top - 8 : r.bottom - room;
           window.scrollBy({ top: dy, behavior: calm.matches ? "auto" : "smooth" });
         });
         setTimeout(() => map.classList.remove("celebrate", "all"), 4000);
         return true;
+      }
+      /* 星座の台詞は、ほかの画面（描きなおしの確認）が開いていないときだけ出し、出した時点で記録する */
+      function tryCelebrate() {
+        if (sheet.hidden && !leaving && !confirmDlg.open && owed().length) celebrate();
       }
       function closeSheet(back) {
         if (sheet.hidden) return;
@@ -1402,6 +1415,7 @@
         sheet.hidden = true;
         sheet.classList.remove("is-open", "talking");
         document.body.classList.remove("sm-sheet-open");
+        map.style.transform = "";
         clearSel();
         if (back) {
           const target = focusDeepOnClose ? byKey(DEEP[0]) : sel;
@@ -1411,7 +1425,7 @@
         /* 星座ができていたら、閉じたあとに星図全体を見せて話す（星座の台詞どうしも続けて出す） */
         if (owed().length) {
           clearTimeout(celebTimer);
-          celebTimer = setTimeout(() => { if (sheet.hidden && !leaving) celebrate(); }, calm.matches || wasGreet ? 0 : 250);
+          celebTimer = setTimeout(tryCelebrate, calm.matches || wasGreet ? 0 : 250);
         }
       }
 
@@ -1472,6 +1486,8 @@
         else if (window.confirm("星座を描きなおしますか？\n今までつないだ星の記録が消え、奥の門も閉じます。")) redo();
       });
       document.getElementById("smKeep").addEventListener("click", () => confirmDlg.close());
+      /* 確認を閉じたら（残す・Esc）、待っていた星座の台詞を出す */
+      confirmDlg.addEventListener("close", () => { clearTimeout(celebTimer); celebTimer = setTimeout(tryCelebrate, 0); });
       document.getElementById("smRedo").addEventListener("click", () => { confirmDlg.close(); redo(); });
       function redo() {
         clearTimeout(celebTimer);
@@ -1480,6 +1496,7 @@
         sheet.hidden = true;
         sheet.classList.remove("is-open", "talking");
         document.body.classList.remove("sm-sheet-open");
+        map.style.transform = "";
         clearSel();
         focusDeepOnClose = false;
         setDeep(false);
