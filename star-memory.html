@@ -980,7 +980,7 @@
     .sm-acts{ display:flex; gap:10px; margin-top:14px; }
     .sm-go{ flex:1; display:flex; align-items:center; justify-content:center; min-height:48px; border-radius:999px; background:linear-gradient(135deg,#ffe7ae,#e9c06e); color:#1a1430; font-weight:700; letter-spacing:.12em; text-decoration:none; }
     .sm-close{ flex:0 0 48px; min-height:48px; border-radius:50%; border:1px solid rgba(255,255,255,.3); background:transparent; color:#fff; font-size:20px; cursor:pointer; }
-    body.sm-sheet-open #svTalkBtn{ visibility:hidden; }
+
     body.sm-sheet-open .memory-main{ padding-bottom:300px; }
     @media (prefers-reduced-motion: reduce){
       .sm-crystal,.is-start .sm-crystal i::after,.sm-sheet,.sm-sheet.talking .sm-open{ animation:none !important; }
@@ -1026,7 +1026,8 @@
     .sm-map:not(.open) .sm-gate.is-deep .sm-crystal,.sm-map:not(.open) .sm-gate.is-deep .sm-gate-name{ pointer-events:none; }
     .no-js .sm-gate.is-deep .sm-crystal,.no-js .sm-gate.is-deep .sm-gate-name{ pointer-events:auto; }
     /* 左下の「みんなと話す」は、このページでは星図に重ならないよう、ページの下に置く */
-    html body #svTalkBtn{ position:relative !important; left:auto !important; bottom:auto !important; display:block !important; margin:8px auto calc(28px + env(safe-area-inset-bottom)) !important; }
+    /* 「みんなと話す」（シオンたちのスキット）の入口：見出しの右上。固定しないので星図の上にはかぶらない */
+    html body #svTalkBtn{ position:absolute !important; top:calc(14px + env(safe-area-inset-top)) !important; right:calc(12px + env(safe-area-inset-right)) !important; left:auto !important; bottom:auto !important; width:52px !important; height:52px !important; margin:0 !important; z-index:20 !important; }
     @media (prefers-reduced-motion: reduce){ html body #svTalkBtn{ animation:none !important; } }
     /* 狭い画面では水晶を少し小さくして、上下の門の当たり判定が重ならないようにする */
     @media (max-width:360px){
@@ -1055,7 +1056,7 @@
     .sm-sheet{ left:10px !important; right:10px; bottom:calc(10px + env(safe-area-inset-bottom)) !important; width:auto !important; max-width:540px; margin:0 auto; transform:none !important; padding:0 !important; border:0 !important; border-radius:0 !important; background:none !important; box-shadow:none !important; animation:smWin .28s ease-out; }
     @keyframes smWin{ from{ opacity:0; translate:0 14px; } }
     .sm-vh{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; margin:0; }
-    .sm-win{ position:relative; box-sizing:border-box; padding:12px 16px 14px; border:1px solid rgba(217,190,128,.48); border-radius:10px; background:linear-gradient(180deg,rgba(11,18,46,.94),rgba(5,10,29,.91)); box-shadow:0 14px 38px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,243,207,.06); }
+    .sm-win{ position:relative; box-sizing:border-box; padding:12px 16px 14px; border:1px solid rgba(217,190,128,.48); border-radius:10px; background:linear-gradient(180deg,rgba(11,18,46,.98),rgba(5,10,29,.97)); box-shadow:0 14px 38px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,243,207,.06); }
     .sm-win .sm-face{ position:absolute; left:8px; top:-42px; width:62px; height:58px; flex:none; }
     .sm-win .sm-spk{ margin:0 44px 6px 64px; font-family:Arial,"Hiragino Kaku Gothic ProN","Hiragino Sans",sans-serif; font-size:13px; font-weight:700; line-height:1.2; letter-spacing:.08em; color:#FFF9EF; text-shadow:0 0 2px rgba(255,202,122,.82),0 0 6px rgba(255,202,122,.30); }
     .sm-win .sm-say{ margin:0; min-height:0; font-size:16px; line-height:1.6; color:#fff; white-space:pre-line; text-shadow:none; }
@@ -1113,6 +1114,10 @@
     .sm-gate.touched .sm-crystal::after{ background:#eef4ff; }
     /* 名前は樹の光の上でも読めるように */
     .sm-gate-name{ text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 10px rgba(4,6,24,.95),0 0 18px rgba(4,6,24,.8); }
+    /* 来たときだけ、しおぽんが「みんなと話す」（シオンたちのスキット）へ誘う */
+    .sm-win .sm-invite{ display:none; }
+    .sm-sheet.greet.invite .sm-win .sm-invite{ display:flex; }
+    .sm-win .sm-invite .sm-other{ flex:0 1 auto; min-width:52%; margin-left:auto; }
   </style>
 </head>
 <body>
@@ -1185,6 +1190,9 @@
         <div class="sm-acts">
           <a class="sm-go" id="smGo" href="#">この門へ行く</a>
           <button type="button" class="sm-other" id="smOther">ほかを見る</button>
+        </div>
+        <div class="sm-acts sm-invite">
+          <button type="button" class="sm-other" id="smTalk">みんなと話す</button>
         </div>
         <button type="button" class="sm-close" id="smClose" aria-label="閉じる">×</button>
       </div>
@@ -1468,7 +1476,7 @@
         clearSel();
         g.classList.add("sel");
         map.classList.add("has-sel");
-        sheet.classList.remove("greet");
+        sheet.classList.remove("greet", "invite");
         title.textContent = g.dataset.name || "";
         go.href = g.dataset.href;
         go.dataset.core = g === coreGate ? "1" : "";
@@ -1480,9 +1488,10 @@
         centerGate(g);
       }
       /* しおぽんが話すだけの案内（来たとき・奥の門・星座ができたとき） */
-      function greet(text, focus) {
+      function greet(text, focus, invite) {
         clearSel();
         sheet.classList.add("greet");
+        sheet.classList.toggle("invite", !!invite && !!document.getElementById("svTalkBtn"));
         title.textContent = "しおぽん";
         openSheet();
         speak(text);
@@ -1524,7 +1533,7 @@
         const wasGreet = sheet.classList.contains("greet");
         const sel = gates.find((g) => g.classList.contains("sel"));
         sheet.hidden = true;
-        sheet.classList.remove("is-open", "talking");
+        sheet.classList.remove("is-open", "talking", "invite");
         document.body.classList.remove("sm-sheet-open");
         map.style.transform = "";
         clearSel();
@@ -1549,6 +1558,13 @@
       }));
       closeBtn.addEventListener("click", () => { if (!leaving) closeSheet(true); });
       other.addEventListener("click", () => { if (!leaving) closeSheet(true); });
+      /* 「みんなと話す」：しおぽんの案内を閉じて、シオンたちのスキットを開く */
+      document.getElementById("smTalk").addEventListener("click", () => {
+        if (leaving) return;
+        closeSheet(false);
+        const talk = document.getElementById("svTalkBtn");
+        if (talk) talk.click();
+      });
       /* ウインドウの外（星図の空いたところ・背景）を押したら閉じる */
       document.addEventListener("click", (e) => {
         if (sheet.hidden || leaving || confirmDlg.open) return;
@@ -1630,7 +1646,7 @@
       /* しおぽんのひとこと。伝えそびれた星座の台詞があれば、そちらを先に */
       function arrive() {
         if (!sheet.hidden || leaving) return;
-        if (!celebrate()) greet(GREET(rec.order.length, KEYS.length), false);
+        if (!celebrate()) greet(GREET(rec.order.length, KEYS.length), false, true);
       }
       setTimeout(arrive, calm.matches ? 0 : 500);
       /* 戻るボタンで戻ってきたときも、閉じていればひとこと */
