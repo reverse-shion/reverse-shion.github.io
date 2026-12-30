@@ -923,6 +923,27 @@
     .sm-reset-wrap{ text-align:center; margin:4px 0 0; }
     .sm-reset{ min-height:44px; padding:0 16px; border:0; background:transparent; color:rgba(220,228,255,.6); font:inherit; font-size:12px; letter-spacing:.1em; text-decoration:underline; cursor:pointer; }
     .sm-reset[hidden]{ display:none; }
+    .sm-hint{ margin:14px 0 0; font-size:13px; letter-spacing:.1em; color:#f6e7bd; }
+    .sm-art{ position:absolute; inset:3px; clip-path:polygon(50% 0,100% 28%,82% 100%,18% 100%,0 28%); background:var(--art) center/cover no-repeat; opacity:.5; mix-blend-mode:screen; transition:opacity .35s; }
+    .sm-crystal::before{ z-index:0; }
+    .sm-gate.sel .sm-art,.sm-gate:hover .sm-art{ opacity:.95; mix-blend-mode:normal; }
+    .sm-banner{ height:118px; margin:-16px -16px 12px; border-radius:22px 22px 0 0; background:var(--art,none) center/cover no-repeat; position:relative; }
+    .sm-banner::after{ content:""; position:absolute; inset:0; border-radius:inherit; background:linear-gradient(180deg,transparent 45%,rgba(22,24,62,.96)); }
+    .sm-sheet.greet .sm-acts{ position:absolute; top:14px; right:14px; margin:0; }
+    .sm-sheet.greet .sm-bubble{ margin-right:58px; }
+    .sm-sheet.greet .sm-banner,.sm-sheet.greet .sm-gate-title,.sm-sheet.greet .sm-gate-cap,.sm-sheet.greet .sm-go{ display:none; }
+    .sm-map.celebrate .sm-lines line.trail{ animation:smGlow 1.2s ease-in-out 3; }
+    .sm-map.celebrate.all .sm-gate.touched .sm-crystal{ animation:smPulse 1.2s ease-in-out 3; }
+    @keyframes smGlow{ 50%{ stroke:#fff6d8; filter:drop-shadow(0 0 7px #ffd37a); } }
+    @keyframes smPulse{ 50%{ transform:scale(1.18); filter:drop-shadow(0 0 24px var(--c)) brightness(1.3); } }
+    .sm-confirm{ width:min(88vw,360px); padding:20px; border-radius:18px; border:1px solid rgba(255,255,255,.2); background:#12143a; color:#fff; }
+    .sm-confirm::backdrop{ background:rgba(3,4,16,.6); }
+    .sm-confirm-title{ margin:0 0 8px; font-size:16px; font-weight:600; }
+    .sm-confirm-text{ margin:0; font-size:13.5px; line-height:1.7; color:rgba(230,236,255,.85); }
+    .sm-confirm-acts{ display:flex; gap:10px; margin-top:16px; }
+    .sm-confirm-acts button{ flex:1; min-height:44px; border-radius:999px; font:inherit; font-size:13px; cursor:pointer; }
+    .sm-keep{ border:0; background:linear-gradient(135deg,#ffe7ae,#e9c06e); color:#1a1430; font-weight:700; }
+    .sm-redo{ border:1px solid rgba(255,255,255,.35); background:transparent; color:#fff; }
     @keyframes smFloat{ 0%,100%{ translate:0 0; } 50%{ translate:0 -6px; } }
     @keyframes smRing{ 0%{ transform:scale(.6); opacity:.9; } 100%{ transform:scale(1.5); opacity:0; } }
 
@@ -949,6 +970,7 @@
     @media (prefers-reduced-motion: reduce){
       .sm-crystal,.is-start .sm-crystal i::after,.sm-sheet,.sm-sheet.talking .sm-mouth{ animation:none !important; }
       .sm-gate.is-deep{ transition:none; }
+      .sm-map.celebrate .sm-lines line.trail,.sm-map.celebrate.all .sm-gate.touched .sm-crystal{ animation:none !important; }
     }
   </style>
 </head>
@@ -962,50 +984,61 @@
 
   <main class="memory-main">
     <header class="memory-header sm-head">
-      <p class="memory-subtitle">星の記憶 — Aster Memory</p>
       <h1 class="memory-title">星の記憶</h1>
-      <p class="memory-lead">ここに並ぶクリスタルは、TAROT BREAKERの世界へ続く記憶の門。<br />あなたの心が反応する結晶に、そっと触れてください。</p>
+      <p class="memory-subtitle">ASTER MEMORY</p>
+      <p class="memory-lead">まだ、誰のものでもない星座がある。<br /><br />あなたが選び、歩いた道が、<br />やがて、その星座になる。</p>
+      <p class="sm-hint">✧ 気になる水晶に触れてみてください。</p>
     </header>
 
     <section class="sm-map" id="smMap" aria-label="星図">
       <svg class="sm-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" id="smLines"></svg>
-        <a class="sm-gate is-start" href="tarot-breaker/" data-key="official" data-caption="TAROT BREAKERの物語、世界観、登場人物、導線をまとめた公式入口。" style="--c:#75c8ff;--x:50%;--y:40%">
-          <span class="sm-crystal" aria-hidden="true"><i></i></span>
+        <a class="sm-gate is-start" href="tarot-breaker/" data-key="official" data-caption="すべては、ある夜のタロット配信から始まった。" data-btn="物語に触れる" style="--c:#75c8ff;--x:50%;--y:40%">
+          <span class="sm-crystal" aria-hidden="true"><i></i><b class="sm-art"></b></span>
           <span class="sm-gate-name">TAROT BREAKER 公式</span>
         </a>
-        <a class="sm-gate" href="campus.html" data-key="campus" data-caption="シオンたちが息づく学園領域。" style="--c:#b595ff;--x:24%;--y:15%">
-          <span class="sm-crystal" aria-hidden="true"><i></i></span>
+        <a class="sm-gate" href="campus.html" data-key="campus" data-caption="シオンたちが過ごす、大学での日常。" data-btn="校内を歩く" style="--c:#b595ff;--x:24%;--y:15%">
+          <span class="sm-crystal" aria-hidden="true"><i></i><b class="sm-art"></b></span>
           <span class="sm-gate-name">TAROT BREAKER Campus</span>
         </a>
-        <a class="sm-gate" href="di/di.html" data-key="aru" data-caption="DiCoが導く共鳴ゲーム領域。" style="--c:#58f0ff;--x:76%;--y:15%">
-          <span class="sm-crystal" aria-hidden="true"><i></i></span>
+        <a class="sm-gate" href="di/di.html" data-key="aru" data-caption="リズムに合わせて、DiCoと共鳴するゲーム。" data-btn="DiCoと遊ぶ" style="--c:#58f0ff;--x:76%;--y:15%">
+          <span class="sm-crystal" aria-hidden="true"><i></i><b class="sm-art"></b></span>
           <span class="sm-gate-name">ARU</span>
         </a>
-        <a class="sm-gate" href="starting-town.html" data-key="discord" data-caption="仲間たちが集う最初の拠点。" style="--c:#74e8c9;--x:24%;--y:64%">
-          <span class="sm-crystal" aria-hidden="true"><i></i></span>
+        <a class="sm-gate" href="starting-town.html" data-key="discord" data-caption="仲間が集うDiscordの広場と、記憶の泉へ。" data-btn="町を訪れる" style="--c:#74e8c9;--x:24%;--y:64%">
+          <span class="sm-crystal" aria-hidden="true"><i></i><b class="sm-art"></b></span>
           <span class="sm-gate-name">Discord「始まりの町」</span>
         </a>
-        <a class="sm-gate" href="links.html" data-key="time" data-caption="更新導線や各種記録を辿るための回廊。" style="--c:#ffbd78;--x:76%;--y:64%">
-          <span class="sm-crystal" aria-hidden="true"><i></i></span>
+        <a class="sm-gate" href="links.html" data-key="time" data-caption="最新話と、これまでの歩みが刻まれる場所。" data-btn="記録を辿る" style="--c:#ffbd78;--x:76%;--y:64%">
+          <span class="sm-crystal" aria-hidden="true"><i></i><b class="sm-art"></b></span>
           <span class="sm-gate-name">時間記録殿</span>
         </a>
-        <a class="sm-gate is-deep" href="serephias-chamber.html" data-key="oracle" data-caption="神秘の言葉が降りる啓示の間。" style="--c:#d6a6ff;--x:22%;--y:89%">
-          <span class="sm-crystal" aria-hidden="true"><i></i></span>
+        <a class="sm-gate is-deep" href="serephias-chamber.html" data-key="oracle" data-caption="今のあなたへ、セレフィアスからひとつの言葉を。" data-btn="お告げを受ける" style="--c:#d6a6ff;--x:22%;--y:89%">
+          <span class="sm-crystal" aria-hidden="true"><i></i><b class="sm-art"></b></span>
           <span class="sm-gate-name">セレフィアスのお告げの間</span>
         </a>
-        <a class="sm-gate is-deep" href="cosmic-resonance-tunnel.html" data-key="core" data-caption="星と魂の記録が集束する中枢結晶。" style="--c:#f0dca0;--x:50%;--y:89%">
-          <span class="sm-crystal" aria-hidden="true"><i></i></span>
+        <a class="sm-gate is-deep" href="cosmic-resonance-tunnel.html" data-key="core" data-caption="TAROT BREAKERの根底に流れる、詩韻の思想。" data-btn="想いの原点へ" style="--c:#f0dca0;--x:50%;--y:89%">
+          <span class="sm-crystal" aria-hidden="true"><i></i><b class="sm-art"></b></span>
           <span class="sm-gate-name">星命核</span>
         </a>
-        <a class="sm-gate is-deep" href="library.html" data-key="library" data-caption="声にならなかった想いと、誰にも届かなかった祈りが静かに並ぶ場所。" style="--c:#9fc7ff;--x:78%;--y:89%">
-          <span class="sm-crystal" aria-hidden="true"><i></i></span>
+        <a class="sm-gate is-deep" href="library.html" data-key="library" data-caption="声にならなかった想いと、誰にも届かなかった祈りが静かに並ぶ場所。" data-btn="記憶をひらく" style="--c:#9fc7ff;--x:78%;--y:89%">
+          <span class="sm-crystal" aria-hidden="true"><i></i><b class="sm-art"></b></span>
           <span class="sm-gate-name">星命の記憶図書館</span>
         </a>
       <button type="button" class="sm-seal" id="smSeal">奥の門をひらく</button>
     </section>
-    <p class="sm-reset-wrap"><button type="button" class="sm-reset" id="smReset" hidden>記録を消す</button></p>
+    <p class="sm-reset-wrap"><button type="button" class="sm-reset" id="smReset" hidden>星座を描きなおす</button></p>
+
+    <dialog class="sm-confirm" id="smConfirm" aria-labelledby="smConfirmTitle">
+      <p class="sm-confirm-title" id="smConfirmTitle">星座を描きなおしますか？</p>
+      <p class="sm-confirm-text">今までつないだ星の記録が消え、奥の門も閉じます。</p>
+      <div class="sm-confirm-acts">
+        <button type="button" class="sm-keep" id="smKeep">今の星座を残す</button>
+        <button type="button" class="sm-redo" id="smRedo">描きなおす</button>
+      </div>
+    </dialog>
 
     <section class="sm-sheet" id="smSheet" aria-labelledby="smGateName" hidden>
+      <div class="sm-banner" id="smBanner" aria-hidden="true"></div>
       <div class="sm-guide">
         <span class="sm-face" aria-hidden="true">
           <i style="background-image:url(/assets/shiopon/toggle/toggle_shadow1.png)"></i>
@@ -1151,19 +1184,25 @@
     (() => {
       /* しおぽんの一言（行き先ごと）。シオンが書く */
       const SAY = {
-        official: "（しおぽんの台詞：公式）",
-        campus:   "（しおぽんの台詞：Campus）",
-        aru:      "（しおぽんの台詞：ARU）",
-        discord:  "（しおぽんの台詞：始まりの町）",
-        time:     "（しおぽんの台詞：時間記録殿）",
-        oracle:   "（しおぽんの台詞：お告げの間）",
-        core:     "（しおぽんの台詞：星命核）",
-        library:  "（しおぽんの台詞：記憶図書館）"
+        official: "あっ、シオンさまだ！\nこの日のこと、しおぽん、今でも覚えてるの。",
+        campus:   "シオンさま、今ごろ何してるかなぁ？\nこっそり見に行こっ！",
+        aru:      "ディコちゃんだ！\nえへへっ、しおぽんも一緒に遊ぶの！",
+        discord:  "ここに来るとね、なんだか\n「ただいま」って言いたくなるの。",
+        time:     "あっ、また増えてる！\nシオンさま、ちゃんと寝てるのかなぁ……。",
+        oracle:   "……しーっ。\n今、きみのことを呼んだ気がするの。",
+        core:     "……どくん。\nねぇ、きみにも聞こえる？",
+        library:  "言えなかった言葉ってね、\n消えちゃうわけじゃないんだよ。"
       };
-      const SEAL_SAY = "（しおぽんの台詞：奥の門がひらいたとき）";
-      /* 星座ができたとき（3つ目に触れたとき／すべてに触れたとき） */
-      const SAY_THREE = "（しおぽんの台詞：3つ目に触れて、星座ができはじめたとき）";
-      const SAY_ALL   = "（しおぽんの台詞：すべての水晶に触れたとき）";
+      const SEAL_SAY  = "ふぇっ！？\nこんなところにも、星が眠ってたの……？";
+      /* 星座ができたとき（案内を閉じたあと、星図全体を見せながら話す） */
+      const SAY_THREE = "ねぇねぇ、見て！\nきみが選んだ星、つながってるよ！";
+      const SAY_ALL   = "……きれい。\nねぇ、この星座、ふたりで見つけたって言ってもいい？";
+      /* 来たとき（触れた水晶の数で変わる） */
+      const GREET = (n, all) =>
+        n === 0 ? "あれっ？　きみも星の声が聞こえるの？"
+        : n >= all ? "おかえり。えへへっ、また一緒に星を見られるね。"
+        : n >= 3 ? "おかえり！　ほら、きみの星座、ちゃんと残ってるよ！"
+        : "あっ、おかえり！　今日はどこに行く？";
 
       /* 記録：触れた水晶の順番と、奥の門の開閉だけ（AGENTS.md の例外） */
       const KEY = "sm_star_memory_v1";
@@ -1181,6 +1220,8 @@
       const title = document.getElementById("smGateName");
       const cap = document.getElementById("smGateCap");
       const go = document.getElementById("smGo");
+      const banner = document.getElementById("smBanner");
+      gates.forEach((g) => g.style.setProperty("--art", `url(img/star-memory/${g.dataset.key}-s.webp)`));
       const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
       let talkTimer = 0;
 
@@ -1230,14 +1271,15 @@
         resetBtn.hidden = rec.order.length === 0 && !rec.seal;
       }
       /* 触れたときの台詞：3つ目とすべてのときは、星座の台詞を優先する */
+      let pending = "";
       function touch(g) {
         const k = g.dataset.key;
         if (rec.order.includes(k)) return null;
         rec.order.push(k);
         save();
         drawTrail();
-        if (rec.order.length === gates.length) return SAY_ALL;
-        if (rec.order.length === 3) return SAY_THREE;
+        if (rec.order.length === gates.length) pending = "all";
+        else if (rec.order.length === 3) pending = "three";
         return null;
       }
 
@@ -1269,13 +1311,45 @@
         sheet.hidden = false;
         sheet.classList.add("is-open");
         document.body.classList.add("sm-sheet-open");
-        const special = touch(g);
-        speak(special || SAY[g.dataset.key] || "");
+        touch(g);
+        sheet.classList.remove("greet");
+        banner.style.setProperty("--art", `url(img/star-memory/${g.dataset.key}-l.webp)`);
+        go.textContent = g.dataset.btn || "この門へ行く";
+        speak(SAY[g.dataset.key] || "");
         try { title.focus({ preventScroll: true }); } catch (e) {}
         keepVisible(g);
       }
+      /* しおぽんが話すだけの案内（来たとき・奥の門・星座ができたとき） */
+      function greet(text, focus) {
+        gates.forEach((h) => h.classList.remove("sel"));
+        map.classList.remove("has-sel");
+        svg.querySelectorAll("line").forEach((l) => l.classList.remove("on"));
+        sheet.classList.add("greet");
+        sheet.hidden = false;
+        sheet.classList.add("is-open");
+        document.body.classList.add("sm-sheet-open");
+        title.textContent = "しおぽん";
+        speak(text);
+        if (focus) try { document.getElementById("smClose").focus({ preventScroll: true }); } catch (e) {}
+      }
+      function celebrate(kind) {
+        map.classList.remove("celebrate", "all");
+        void map.offsetWidth;
+        map.classList.add("celebrate");
+        if (kind === "all") map.classList.add("all");
+        greet(kind === "all" ? SAY_ALL : SAY_THREE, true);
+        /* 星図全体が案内の上に収まるようにスクロール */
+        requestAnimationFrame(() => {
+          const r = map.getBoundingClientRect();
+          const room = window.innerHeight - sheet.offsetHeight - 12;
+          const dy = r.height <= room - 8 ? r.bottom - room : r.top - 8;
+          window.scrollBy({ top: dy, behavior: calm.matches ? "auto" : "smooth" });
+        });
+        setTimeout(() => map.classList.remove("celebrate", "all"), 4000);
+      }
       function closeSheet(back) {
         if (sheet.hidden) return;
+        const wasGate = !sheet.classList.contains("greet");
         const sel = gates.find((g) => g.classList.contains("sel"));
         sheet.hidden = true;
         sheet.classList.remove("is-open", "talking");
@@ -1284,6 +1358,8 @@
         gates.forEach((g) => g.classList.remove("sel"));
         svg.querySelectorAll("line").forEach((l) => l.classList.remove("on"));
         if (back && sel) try { sel.focus({ preventScroll: true }); } catch (e) {}
+        /* 星座ができていたら、閉じたあとに星図全体を見せて話す */
+        if (wasGate && pending) { const k = pending; pending = ""; setTimeout(() => celebrate(k), calm.matches ? 0 : 250); }
       }
 
       gates.forEach((g) => g.addEventListener("click", (e) => {
@@ -1293,7 +1369,7 @@
         select(g);
       }));
       document.getElementById("smClose").addEventListener("click", () => closeSheet(true));
-      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !sheet.hidden) { e.preventDefault(); closeSheet(true); } });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !sheet.hidden && !document.getElementById("smConfirm").open) { e.preventDefault(); closeSheet(true); } });
       /* 星図の何もないところを押したら閉じる */
       map.addEventListener("click", (e) => { if (e.target === map || e.target === svg) closeSheet(false); });
 
@@ -1320,30 +1396,24 @@
       }
       seal.addEventListener("click", () => {
         rec.seal = true; save(); drawTrail();
-        map.classList.add("open");
-        seal.setAttribute("aria-hidden", "true");
-        seal.tabIndex = -1;
-        gates.forEach((g) => { if (g.classList.contains("is-deep")) g.removeAttribute("tabindex"); });
+        openSeal();
         closeSheet(false);
-        sheet.hidden = false;
-        sheet.classList.add("is-open");
-        document.body.classList.add("sm-sheet-open");
-        title.textContent = "奥の門";
-        cap.textContent = "";
-        go.href = coreGate ? coreGate.getAttribute("href") : "#";
-        go.dataset.core = "1";
-        speak(SEAL_SAY);
-        go.style.display = "none";
-        try { title.focus({ preventScroll: true }); } catch (e) {}
+        greet(SEAL_SAY, true);
         keepVisible(coreGate || map);
       });
       gates.forEach((g) => { if (g.classList.contains("is-deep")) g.tabIndex = -1; });
-      /* 門を選んだら「行く」を戻す（奥の門をひらいたときだけ隠している） */
-      gates.forEach((g) => g.addEventListener("click", () => { go.style.display = ""; }, true));
 
-      /* 記録を消す */
+      /* 星座を描きなおす（確認してから） */
+      const confirmDlg = document.getElementById("smConfirm");
       resetBtn.addEventListener("click", () => {
+        if (typeof confirmDlg.showModal === "function") confirmDlg.showModal();
+        else if (window.confirm("星座を描きなおしますか？\n今までつないだ星の記録が消え、奥の門も閉じます。")) redo();
+      });
+      document.getElementById("smKeep").addEventListener("click", () => confirmDlg.close());
+      document.getElementById("smRedo").addEventListener("click", () => { confirmDlg.close(); redo(); });
+      function redo() {
         rec = { order: [], seal: false };
+        pending = "";
         try { localStorage.removeItem(KEY); } catch (e) {}
         closeSheet(false);
         map.classList.remove("open");
@@ -1352,11 +1422,13 @@
         gates.forEach((g) => { if (g.classList.contains("is-deep")) g.tabIndex = -1; });
         drawTrail();
         try { seal.focus({ preventScroll: true }); } catch (e) {}
-      });
+      }
 
       /* 再訪：前に作った星座と、奥の門を戻す */
       if (rec.seal) openSeal();
       drawTrail();
+      /* 来たとき、しおぽんがひとこと */
+      setTimeout(() => { if (sheet.hidden) greet(GREET(rec.order.length, gates.length), false); }, calm.matches ? 0 : 700);
     })();
   </script>
 
