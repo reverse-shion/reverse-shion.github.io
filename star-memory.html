@@ -1094,6 +1094,11 @@
       .sm-win .sm-face{ width:54px; height:50px; top:-36px; }
       .sm-win .sm-spk{ margin-left:56px; }
     }
+    /* しおぽんの顔：公式サイトと同じ、金の細い輪の丸い枠 */
+    .sm-win .sm-face{ left:12px; top:-30px; width:56px; height:56px; border:1.5px solid rgba(233,199,122,.95); border-radius:50%; overflow:hidden; background:#0E1234; box-shadow:0 0 0 3px rgba(14,18,52,.6),0 0 16px rgba(255,214,140,.55); }
+    .sm-win .sm-face img{ object-fit:cover; }
+    .sm-win .sm-spk{ margin-left:78px; }
+    @media (max-width:360px){ .sm-win .sm-face{ width:48px; height:48px; top:-26px; } .sm-win .sm-spk{ margin-left:68px; } }
   </style>
 </head>
 <body>
@@ -1160,7 +1165,7 @@
     <section class="sm-sheet" id="smSheet" aria-labelledby="smGateName" hidden>
       <h2 class="sm-vh" id="smGateName" tabindex="-1"></h2>
       <div class="sm-win">
-        <span class="sm-face" aria-hidden="true"><img src="img/star-memory/shiopon-close.webp" alt="" width="216" height="199" /><img class="sm-open" src="img/star-memory/shiopon-open.webp" alt="" width="216" height="199" /></span>
+        <span class="sm-face" aria-hidden="true"><img src="img/star-memory/pon-ring-close.webp" alt="" width="168" height="168" /><img class="sm-open" src="img/star-memory/pon-ring-open.webp" alt="" width="168" height="168" /></span>
         <p class="sm-spk">しおぽん</p>
         <p class="sm-say" id="smSay" aria-live="polite"></p>
         <div class="sm-acts">
@@ -1298,21 +1303,21 @@
         official: "あっ、シオンさまだ！\nあの夜の配信から、ぜーんぶ始まったの。\nきみも、ちょっとのぞいてみる？",
         campus:   "シオンさま、大学では何してるのかなぁ？\nこっそり見に行こっ！\n……しーっ、内緒だよ？",
         aru:      "あっ、ディコだ！\nリズムに合わせて遊ぶんだよ！\nしおぽん、今度こそ負けないのっ！",
-        discord:  "みんなが集まる町なの！\n初めて来たはずなのに、なんだか\n「ただいま」って言いたくなるんだよね。",
+        discord:  "みんなが集まる町なの！\n初めて来たはずなのに、なんだか「ただいま」って言いたくなるんだよね。",
         time:     "あっ、また新しいお話が増えてる！\nシオンさま、ちゃんと寝てるのかなぁ……。",
         oracle:   "……しーっ。\n今、きみのことを呼んだ気がするの。\nどんな言葉が届くのかな……。",
         core:     "……どくん。\nねぇ、きみにも聞こえる？\nこの世界が生まれたときの、最初の音。",
-        library:  "言えなかった言葉ってね、\n消えちゃうわけじゃないんだよ。\nここで、星になって眠ってるの。"
+        library:  "言えなかった言葉ってね、消えちゃうわけじゃないんだよ。\nここで、星になって眠ってるの。"
       };
       const SEAL_SAY  = "ふぇっ！？\nこんなところにも星が……。\nしおぽんも知らなかったの。";
       /* 星座ができたとき（星座を見せてから、静かに話す） */
       const SAY_THREE = "ねぇねぇ、見て！\nきみが選んだ星、つながってるよ！\nどんな星座になるのかなぁ？";
-      const SAY_ALL   = "……きれい。\nねぇ、この星座、ふたりで\n見つけたって言ってもいい？";
+      const SAY_ALL   = "……きれい。\n一緒だから見つけられたね。嬉しいぴょん";
       const SAY_REDO  = "今度はどんな星座になるのかな？\n何度だって、一緒に描こうね！";
       /* 来たとき（触れた水晶の数で変わる） */
       const GREET = (n, all) =>
         n === 0 ? "あれっ？\nきみも星の声が聞こえるの？"
-        : n >= all ? "おかえりなさい。\nえへへっ、また一緒に\nこの星座を見られたね。"
+        : n >= all ? "おかえりなさい。\nえへへっ、また一緒にこの星座を見られたね。"
         : n >= 3 ? "おかえり！\nほら、きみの星座、ちゃんと残ってるよ！"
         : "あっ、おかえり！\n今日はどの星に会いに行く？";
 
