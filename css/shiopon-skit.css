@@ -1008,3 +1008,58 @@ body.sv-skit-lock{ overflow: hidden; }
 #svTalkBtn{
   bottom: calc(52px + env(safe-area-inset-bottom, 0px)) !important;
 }
+
+/* ============================================================
+   SV SKIT — PATCH: セリフウインドウをゲーム（tarot-breaker-game の
+   shared-dialogue.css）と揃える
+   - 変えるのはウインドウの見た目・名前の表記・続きの印（▼）だけ
+   - 立ち絵、ボタン、配置は変えない
+============================================================ */
+#sv-skit .sv-dialogue{
+  position: relative !important;
+  border-radius: 10px !important;
+  border: 1px solid rgba(217,190,128,.48) !important;
+  background: linear-gradient(180deg, rgba(11,18,46,.98), rgba(5,10,29,.97)) !important;
+  box-shadow: 0 14px 38px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,243,207,.06) !important;
+  padding: 15px 18px 27px !important;
+}
+#sv-skit .sv-dialogue:focus-visible{ outline: 2px solid rgba(235,224,194,.88) !important; outline-offset: 2px; }
+#sv-skit .sv-text{ color: rgba(249,250,255,.98) !important; }
+
+/* 名前：バッジをやめ、ゲームと同じ「白に近い文字＋キャラ色の光」 */
+#sv-skit .sv-name,
+#sv-skit[data-speaker-id] .sv-name,
+#sv-skit .sv-name[data-speaker-id]{
+  display: block !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  color: var(--sv-name-color, rgba(226,207,158,.92)) !important;
+  text-shadow: 0 0 2px var(--sv-name-near, transparent), 0 0 6px var(--sv-name-far, transparent) !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  letter-spacing: .08em !important;
+}
+#sv-skit .sv-name[data-speaker-id="shion"]{ --sv-name-color:#F7FAFF; --sv-name-near:rgba(74,107,255,.88); --sv-name-far:rgba(74,107,255,.34); }
+#sv-skit .sv-name[data-speaker-id="shiopon"]{ --sv-name-color:#FFF9EF; --sv-name-near:rgba(255,202,122,.82); --sv-name-far:rgba(255,202,122,.30); }
+#sv-skit .sv-name[data-speaker-id="shioriel"]{ --sv-name-color:#FBF9FF; --sv-name-near:rgba(110,90,255,.86); --sv-name-far:rgba(110,90,255,.32); }
+#sv-skit .sv-name[data-speaker-id="lumiere"]{ --sv-name-color:#FFFDF5; --sv-name-near:rgba(245,224,140,.80); --sv-name-far:rgba(245,224,140,.28); }
+
+/* 続きがあるときだけ、右下で▼が上下する（ゲームと同じ） */
+#sv-skit .sv-more{
+  position: absolute;
+  right: 18px;
+  bottom: 9px;
+  color: rgba(226,207,158,.92);
+  font-size: 15px;
+  line-height: 1;
+  pointer-events: none;
+  opacity: .96;
+  animation: sv-more-bob .9s ease-in-out infinite;
+}
+#sv-skit .sv-more[hidden]{ display: none !important; }
+@keyframes sv-more-bob{ 0%,100%{ transform: translateY(-2px); } 50%{ transform: translateY(2px); } }
+@media (prefers-reduced-motion: reduce){ #sv-skit .sv-more{ animation: none; } }

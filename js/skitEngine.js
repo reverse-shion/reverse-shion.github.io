@@ -231,6 +231,7 @@
               <button type="button" class="sv-bye-btn" aria-label="またね">またね</button>
             </div>
 
+            <span class="sv-more" aria-hidden="true" hidden>▼</span>
             <div class="sv-hint">タップ / クリック / Spaceで進む</div>
           </div>
 
@@ -364,6 +365,9 @@
     },
 
     updateEndActions() {
+      // 続きがあるときだけ▼を出す（最後の台詞と選択肢では出さない）
+      const more = this.rootEl?.querySelector?.(".sv-more");
+      if (more) more.hidden = !!this.isEndReached || !!this.waitingChoice;
       // nextBtn / byeBtn はどちらも存在する前提（renderShellで必ず生成）
       if (!this.nextBtn) return;
 
@@ -556,7 +560,8 @@
       const speakerId = this.getSpeakerIdFromSpeakerText(speaker);
       this.applySpeakerId(speakerId);
 
-      if (this.nameEl) this.nameEl.textContent = speaker;
+      // 名前はゲームと同じ日本語表記に（知らない話し手は書かれたまま）
+      if (this.nameEl) this.nameEl.textContent = speakerId === "narration" ? speaker : this.speakerDisplayName(speakerId);
       if (this.textEl) this.textEl.textContent = text;
 
       if (!this.waitingChoice) {
@@ -731,6 +736,8 @@
 
       // hide next button at exit
       if (this.nextBtn) this.nextBtn.hidden = true;
+      const more = this.rootEl?.querySelector?.(".sv-more");
+      if (more) more.hidden = true;
 
       const t1 = this.jitter(this.config.byeDelayMs, 180);
       const t2 = this.config.byeFadeMs;
