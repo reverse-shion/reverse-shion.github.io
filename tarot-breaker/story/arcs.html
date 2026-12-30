@@ -1,31 +1,500 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Arcs | TAROT BREAKER</title>
-  <meta name="description" content="ストーリーアーク一覧。">
-  <link rel="canonical" href="https://reverse-shion.github.io/tarot-breaker/story/arcs.html">
-  <link rel="stylesheet" href="../../assets/css/common.css">
-  <link rel="stylesheet" href="../css/tb-core.css">
-  <link rel="stylesheet" href="../css/tb-sections.css">
-  <link rel="stylesheet" href="../css/tb-lore.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>カードで読むタロブレ | TAROT BREAKER</title>
+<meta name="description" content="小説『TAROT BREAKER』の各話には、鍵になるタロットカードが1枚ずつあります。カードを1枚引いて、その札の物語へ。">
+<link rel="canonical" href="https://reverse-shion.github.io/tarot-breaker/story/arcs.html">
+<meta property="og:title" content="カードで読むタロブレ | TAROT BREAKER">
+<meta property="og:image" content="https://reverse-shion.github.io/tarot-breaker/img/card-index/moon.webp">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&amp;family=Noto+Sans+JP:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html{background:#0a0f2c;color:#F5F2EB;-webkit-text-size-adjust:100%}
+body{margin:0;font-family:"Noto Sans JP",-apple-system,"Hiragino Sans",sans-serif;font-size:15px;line-height:1.7;
+  background:radial-gradient(120% 60% at 50% 0%,#2a2366 0%,#0a0f2c 60%) no-repeat,#0a0f2c;min-height:100vh}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid #E9C77A;outline-offset:3px}
+.mincho{font-family:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif}
+.wrap{width:min(92%,640px);margin:0 auto}
+
+/* ヘッダー */
+.top{display:flex;align-items:center;justify-content:space-between;width:min(92%,640px);margin:0 auto;height:56px}
+.top a{display:inline-flex;align-items:center;min-height:44px;font-size:13px;letter-spacing:.08em;color:#E8E2FF}
+.top span{font-family:Georgia,serif;font-size:12px;letter-spacing:.2em;color:#E9C77A}
+
+/* 導入 */
+.intro{text-align:center;padding:8px 0 4px}
+.eyebrow{margin:0;font-size:11px;letter-spacing:.32em;color:#B9B2FF}
+h1{margin:6px 0 0;font-size:clamp(26px,7.4vw,36px);font-weight:700;letter-spacing:.06em;color:#FFF3D6;text-shadow:0 0 18px rgba(255,214,140,.35)}
+.lead{margin:10px 0 0;font-size:14px;line-height:1.9;color:#D8D3F2}
+
+/* 切り替え */
+.modes{display:flex;gap:6px;justify-content:center;margin:18px auto 0;padding:4px;border-radius:999px;background:rgba(255,255,255,.06);width:max-content;max-width:100%}
+.modes button{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:none;font-size:14px;letter-spacing:.04em;color:#CFC9EE}
+.modes button[aria-selected="true"]{background:#F5F2EB;color:#1B1C4A;font-weight:700}
+
+/* 扇 */
+.stage{position:relative;margin:10px auto 0;width:100%;max-width:560px;user-select:none;-webkit-user-select:none}
+.fan{position:relative;width:100%;height:var(--fh,240px);touch-action:pan-y;outline:none}
+.fan:focus-visible{outline:2px solid #E9C77A;outline-offset:4px;border-radius:16px}
+.fcard{position:absolute;left:50%;top:var(--ft,40px);width:var(--cw,70px);height:var(--ch,105px);margin-left:calc(var(--cw,70px) / -2);
+  transform-origin:50% var(--fr,360px);border-radius:7px;
+  background:#120d2c url(../img/card-index/back-s.webp) center/cover no-repeat;
+  box-shadow:0 6px 14px rgba(0,0,0,.45),0 0 0 1px rgba(233,199,122,.55);
+  transform:rotate(var(--a,0deg)) translateY(var(--ly,0px));
+  transition:transform .28s cubic-bezier(.2,.7,.2,1),box-shadow .2s,opacity .3s;pointer-events:none}
+.fcard.hot{--ly:-20px;box-shadow:0 10px 22px rgba(0,0,0,.5),0 0 0 1.5px #FFE3A3,0 0 22px rgba(255,214,140,.65)}
+.fcard.gone{opacity:0}
+.fan.gather .fcard{--a:0deg!important;transition:transform .32s ease-in}
+.hint{margin:4px 0 0;text-align:center;font-size:13px;color:#BFB8E6}
+.acts{display:flex;justify-content:center;gap:10px;margin:14px 0 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 20px;border-radius:999px;
+  border:1px solid rgba(233,199,122,.6);background:rgba(255,255,255,.04);font-size:14px;letter-spacing:.05em;color:#FFF3D6}
+.btn.solid{background:#F5F2EB;border-color:#F5F2EB;color:#1B1C4A;font-weight:700}
+
+/* 札を見て選ぶ */
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 8px;margin:18px 0 0}
+.gcard{display:flex;flex-direction:column;align-items:center;gap:4px;padding:0;border:0;background:none;text-align:center}
+.gcard img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;box-shadow:0 0 0 1px rgba(233,199,122,.5),0 6px 12px rgba(0,0,0,.4);transition:transform .2s}
+.gcard:hover img{transform:translateY(-3px)}
+.gcard b{font-size:12px;font-weight:700;color:#FFF3D6;line-height:1.3}
+.gcard small{font-size:10px;letter-spacing:.06em;color:#B9B2FF;line-height:1}
+@media (min-width:560px){.grid{grid-template-columns:repeat(6,1fr)}}
+
+/* 目次 */
+.toc{margin:44px auto 0;padding-top:20px;border-top:1px solid rgba(185,178,255,.18)}
+.toc h2{margin:0;font-size:20px;letter-spacing:.06em;color:#FFF3D6}
+.toc p.sub{margin:4px 0 12px;font-size:13px;color:#BFB8E6}
+details{border-bottom:1px solid rgba(185,178,255,.16)}
+summary{display:flex;align-items:center;justify-content:space-between;min-height:50px;cursor:pointer;list-style:none;font-size:15px;letter-spacing:.04em;color:#E8E2FF}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:8px;height:8px;border:solid #E9C77A;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);transition:transform .2s;margin-right:6px}
+details[open] summary::after{transform:rotate(-135deg)}
+.eps{list-style:none;margin:0 0 10px;padding:0}
+.eps a{display:grid;grid-template-columns:52px 1fr;gap:2px 10px;padding:10px 2px;border-top:1px solid rgba(185,178,255,.08)}
+.eps .no{grid-row:span 2;font-size:12px;color:#B9B2FF;padding-top:2px}
+.eps .cd{font-size:12px;font-weight:700;color:#E9C77A;letter-spacing:.04em}
+.eps .tt{font-size:15px;line-height:1.6;color:#F5F2EB}
+
+.foot{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:36px auto 0;padding:0 0 calc(40px + env(safe-area-inset-bottom))}
+
+/* 引いたカード */
+.reveal{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:calc(18px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));
+  background:radial-gradient(70% 45% at 50% 28%,rgba(120,100,230,.42),rgba(6,8,26,.96) 70%),rgba(6,8,26,.96);
+  opacity:0;transition:opacity .3s}
+.reveal[hidden]{display:none}
+.reveal.on{opacity:1}
+.rv-close{position:absolute;top:calc(8px + env(safe-area-inset-top));right:8px;width:44px;height:44px;border:0;background:none;font-size:22px;color:#E8E2FF}
+.c3d{position:relative;width:min(56vw,240px);aspect-ratio:2/3;margin-top:22px;perspective:1200px;flex:none}
+.c3d-in{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.3,.7,.2,1)}
+.c3d-in.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:12px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  box-shadow:0 0 0 1.5px #E9C77A,0 18px 40px rgba(0,0,0,.6)}
+.face img{width:100%;height:100%;object-fit:cover;display:block}
+.face.back{transform:rotateY(180deg)}
+.c3d.glow .face.front{box-shadow:0 0 0 1.5px #FFE3A3,0 0 40px rgba(255,214,140,.55),0 18px 40px rgba(0,0,0,.6)}
+.rv-info{width:min(100%,480px);text-align:center;opacity:0;transform:translateY(10px);transition:opacity .5s,transform .5s}
+.reveal.shown .rv-info{opacity:1;transform:none}
+.rv-num{margin:16px 0 0;font-family:Georgia,serif;font-size:14px;letter-spacing:.3em;color:#E9C77A}
+.rv-name{margin:2px 0 0;font-size:30px;font-weight:700;letter-spacing:.12em;color:#FFF3D6;text-shadow:0 0 16px rgba(255,214,140,.45)}
+.rv-en{margin:0;font-family:Georgia,serif;font-size:13px;letter-spacing:.14em;color:#B9B2FF}
+.rv-lead{margin:18px 0 8px;font-size:13px;color:#CFC9EE}
+.rv-eps{list-style:none;margin:0;padding:0;text-align:left}
+.rv-eps a{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 14px;margin-top:8px;border-radius:12px;
+  background:rgba(255,255,255,.06);border:1px solid rgba(233,199,122,.35)}
+.rv-eps .no{flex:none;font-size:12px;color:#E9C77A;letter-spacing:.04em}
+.rv-eps .tt{flex:1;font-size:15px;line-height:1.55}
+.rv-eps .go{flex:none;font-size:20px;color:#E9C77A}
+.rv-acts{display:flex;justify-content:center;gap:10px;margin:20px 0 0}
+
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){
+  .fcard,.c3d-in,.rv-info,.reveal{transition:none!important}
+}
+</style>
 </head>
-<body class="tb-body">
-  <main class="tb-main">
-    <section class="tb-section">
-      <p class="tb-section-kicker">COSMIC ARCHIVE</p>
-      <h1>Story Arcs</h1>
-      <p class="tb-lead">主要章の焦点と神話的意義を整理した案内。</p>
-      <div class="tb-actions">
-        <a class="tb-btn tb-btn--ghost" href="../index.html">Portal Top</a>
-        <a class="tb-btn tb-btn--ghost" href="../cosmogenesis.html">Cosmogenesis</a>
-      </div>
-    </section>
-    <section class="tb-section">
-      <h2>Knowledge Network</h2>
-      <p><a class='tb-inline-link' href='./timeline.html'>Timeline</a> / <a class='tb-inline-link' href='../characters/shion.html'>Shion</a> / <a class='tb-inline-link' href='../cosmogenesis.html'>Cosmogenesis</a></p>
-    </section>
-  </main>
+<body>
+<header class="top">
+  <a href="../index.html">← 公式トップへ</a>
+  <span>TAROT BREAKER</span>
+</header>
+
+<main class="wrap" id="main">
+  <section class="intro">
+    <p class="eyebrow">CARD × STORY</p>
+    <h1 class="mincho">カードで読むタロブレ</h1>
+    <p class="lead">タロブレの各話には、鍵になるタロットカードが1枚ずつあります。<br>カードを1枚引いて、その札の物語へ。</p>
+  </section>
+
+  <div class="modes" role="tablist" aria-label="カードの選び方">
+    <button role="tab" id="tabDraw" aria-selected="true" aria-controls="paneDraw">伏せて引く</button>
+    <button role="tab" id="tabPick" aria-selected="false" aria-controls="panePick" tabindex="-1">札を見て選ぶ</button>
+  </div>
+
+  <section id="paneDraw" role="tabpanel" aria-labelledby="tabDraw">
+    <div class="stage">
+      <div class="fan" id="fan" tabindex="0" role="group" aria-label="伏せられたカードの束。左右の矢印キーで選び、Enterで引きます" aria-describedby="fanHint"></div>
+    </div>
+    <p class="hint" id="fanHint">カードの上で指をすべらせて、離したところの1枚を引きます</p>
+    <div class="acts">
+      <button class="btn" id="shuffle" type="button">シャッフル</button>
+      <button class="btn solid" id="drawRandom" type="button">おまかせで引く</button>
+    </div>
+    <p class="sr" aria-live="polite" id="fanLive"></p>
+  </section>
+
+  <section id="panePick" role="tabpanel" aria-labelledby="tabPick" hidden>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section class="toc" aria-labelledby="tocTitle">
+    <h2 class="mincho" id="tocTitle">話の順に読む</h2>
+    <p class="sub">全51話。題名の頭にあるのが、その話の鍵になるカードです。</p>
+    <div id="toc"></div>
+  </section>
+
+  <nav class="foot" aria-label="ほかのページへ">
+    <a class="btn solid" href="https://ncode.syosetu.com/n8578lq/1/">第1話から読む</a>
+    <a class="btn" href="https://ncode.syosetu.com/n8578lq/">なろうの目次へ</a>
+  </nav>
+</main>
+
+<div class="reveal" id="reveal" role="dialog" aria-modal="true" aria-labelledby="rvName" hidden>
+  <button class="rv-close" id="rvClose" type="button" aria-label="閉じる">×</button>
+  <div class="c3d" id="c3d">
+    <div class="c3d-in" id="c3dIn">
+      <div class="face front"><img id="rvImg" alt=""></div>
+      <div class="face back"><img src="../img/card-index/back.webp" alt=""></div>
+    </div>
+  </div>
+  <div class="rv-info">
+    <p class="rv-num" id="rvNum"></p>
+    <h2 class="rv-name mincho" id="rvName"></h2>
+    <p class="rv-en" id="rvEn"></p>
+    <p class="rv-lead" id="rvLead"></p>
+    <ul class="rv-eps" id="rvEps"></ul>
+    <div class="rv-acts"><button class="btn" id="rvBack" type="button">カードを戻す</button></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  /* 大アルカナ（題名に登場する21枚。「世界」は含めない） */
+  var CARDS = [
+    ["0","愚者","The Fool","fool",[20,38]],
+    ["I","魔術師","The Magician","magician",[18,36]],
+    ["II","女教皇","The High Priestess","high-priestess",[19,46]],
+    ["III","女帝","The Empress","empress",[27]],
+    ["IV","皇帝","The Emperor","emperor",[28,34]],
+    ["V","教皇","The Hierophant","hierophant",[29]],
+    ["VI","恋人","The Lovers","lovers",[6,43]],
+    ["VII","戦車","The Chariot","chariot",[25]],
+    ["VIII","力","Strength","strength",[17]],
+    ["IX","隠者","The Hermit","hermit",[4]],
+    ["X","運命の輪","Wheel of Fortune","wheel-of-fortune",[8,40]],
+    ["XI","正義","Justice","justice",[1,2,16,39]],
+    ["XII","吊るされた男","The Hanged Man","hanged-man",[9,50]],
+    ["XIII","死神","Death","death",[13]],
+    ["XIV","節制","Temperance","temperance",[5,10,26,41]],
+    ["XV","悪魔","The Devil","devil",[7,14]],
+    ["XVI","塔","The Tower","tower",[11,15]],
+    ["XVII","星","The Star","star",[23,30]],
+    ["XVIII","月","The Moon","moon",[21,35,42,44,45,47]],
+    ["XIX","太陽","The Sun","sun",[24]],
+    ["XX","審判","Judgement","judgement",[3,37]]
+  ].map(function (c, i) { return { i: i, num: c[0], ja: c[1], en: c[2], key: c[3], eps: c[4] }; });
+
+  /* 全51話（題名は「小説家になろう」の公開版） */
+  var EP = {
+    1:["正義","揺れる秤、眠れる刃 ― 星の声が泣いた夜"],2:["正義（Justice II）","傾く刃、息の居場所 ― 正しさは誰のために"],
+    3:["審判","善意の影、集まる声 ― 祈りが群れる夜"],4:["隠者","声のない善意、拾われない祈り ― 照らさない灯"],
+    5:["節制","残された灯、届かない声"],6:["恋人","触れないまま、確かに在る"],7:["悪魔","選ばれなかった愛が、名を持つ夜"],
+    8:["運命の輪","鎖の先で、あなたの名を呼ぶ"],9:["吊るされた男","呼ばれなかった名前が、あなたを選ぶ"],
+    10:["節制","均された正解、薄まる痛み ― 混ざる水が選ぶ夜"],11:["塔","奪われた座標、透ける最適 ― 占い師が死ぬ夜"],
+    12:["——","相談が消える日、名だけが残る夜"],13:["死神","決められた線、外れなかった歩幅 ― 見えてしまった未来"],
+    14:["悪魔","言葉にならない“欲しい”が縛る"],15:["塔","それでも、壊れなかった場所"],
+    16:["正義","名を呼ばれなかった夜、星はまだそこにあった"],17:["力","痛みを抱いたままの強さ"],
+    18:["魔術師","触れてしまった意思と、触れていた残響"],19:["女教皇","沈黙が答えにならなかった夜 ― 白へ滲む声"],
+    20:["愚者","踏み出してしまった場所、戻れなかった足先 ― 名のない一歩"],21:["月","照らされない道、揺れる輪郭"],
+    22:["Re:World","書き換えられた完成、残響する痛み"],23:["星","光の巫女 ― 砕けた日常が、星になるまで"],
+    24:["太陽","光陽の巫女 ― 太陽が昇る、その影で"],25:["戦車","選ばれし戦い――誰も、正しくはない"],
+    26:["節制","幼馴染と分け合う甘さ"],27:["女帝","削られない余白 ― 主権の芽吹き"],28:["皇帝","定める者、抗う者"],
+    29:["教皇","声なき群れ、それぞれが正しい"],30:["星","祝福は、刃になる"],31:["Re: JUDGEMENT","DiCoとセレフィーズと……"],
+    32:["Re: JUDGEMENT","審判の夜──星は祈る"],33:["ASTRAL BREAK","審判を越える星"],
+    34:["皇帝","残酷な優しさが、世界をひとつにする"],35:["月","Re:アバーター ― 歪んだ想いは、黒を纏う"],
+    36:["魔術師","不確定の先に、灯るもの"],37:["審判","まだ、選び直せる―審判"],38:["愚者","まだ名もなき詩"],
+    39:["正義","見守る者、歌ってしまった祈り"],40:["運命の輪","開かれた扉、遠ざかる明日 ― 普通の朝が終わる時"],
+    41:["節制","揺れる輪郭、ほどける声 ― 自分に届く言葉"],42:["月","呼ばないなら、私が呼ぶ ― 忘れた約束が目を開ける夜"],
+    43:["恋人","最適な幸福、消えた言葉― 選ぶ心は誰のもの"],44:["月","月下の接続、閉ざされた記憶― 呼ぶ声は星を渡る"],
+    45:["月","満月の約束、雨のホーム ― 呼ばれなかった名"],46:["女教皇","呼ばれなかった祈り ― 大丈夫だよが届かなかった人"],
+    47:["月","観測者は月の裏で笑う ― 名を喰らう黒水晶"],48:["カップの2","もう一回、おはよう ― いつもの朝"],
+    49:["カップの3","湯気の向こうのあなた ― 明日のカレー"],50:["吊るされた男","三人分の明日 ― 占いに出なかった未来"],
+    51:["カップの5","ボニファッキオ！ ― ふたりの返事"]
+  };
+  var URL = function (n) { return "https://ncode.syosetu.com/n8578lq/" + n + "/"; };
+  var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  /* ---------- 目次 ---------- */
+  (function buildToc() {
+    var toc = $("toc");
+    for (var s = 1; s <= 51; s += 10) {
+      var e = Math.min(s + 9, 51);
+      var d = el("details"); if (s === 1) d.open = true;
+      d.appendChild(el("summary", null, "第" + s + "〜" + e + "話"));
+      var ul = el("ol", "eps");
+      for (var n = s; n <= e; n++) {
+        var li = el("li"), a = el("a"); a.href = URL(n);
+        a.appendChild(el("span", "no", "第" + n + "話"));
+        a.appendChild(el("span", "cd", EP[n][0]));
+        a.appendChild(el("span", "tt mincho", EP[n][1]));
+        li.appendChild(a); ul.appendChild(li);
+      }
+      d.appendChild(ul); toc.appendChild(d);
+    }
+  })();
+
+  /* ---------- 札を見て選ぶ ---------- */
+  (function buildGrid() {
+    var g = $("grid");
+    CARDS.forEach(function (c) {
+      var b = el("button", "gcard"); b.type = "button";
+      b.setAttribute("aria-label", c.ja + "（" + c.eps.length + "話）");
+      var im = el("img"); im.src = "../img/card-index/" + c.key + "-s.webp"; im.alt = ""; im.loading = "lazy"; im.decoding = "async";
+      b.appendChild(im);
+      b.appendChild(el("small", null, c.num));
+      b.appendChild(el("b", null, c.ja));
+      b.addEventListener("click", function () { openReveal(c, b, false); });
+      g.appendChild(b);
+    });
+  })();
+
+  /* ---------- タブ ---------- */
+  var tabs = [$("tabDraw"), $("tabPick")], panes = [$("paneDraw"), $("panePick")];
+  function selectTab(k, focus) {
+    tabs.forEach(function (t, j) {
+      var on = j === k;
+      t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1; panes[j].hidden = !on;
+    });
+    if (focus) tabs[k].focus();
+    if (k === 0) layoutFan();
+  }
+  tabs.forEach(function (t, j) {
+    t.addEventListener("click", function () { selectTab(j); });
+    t.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); selectTab(1 - j, true); }
+    });
+  });
+
+  /* ---------- 扇 ---------- */
+  var fan = $("fan"), live = $("fanLive");
+  var order = [], nodes = [], hot = -1, busy = false, geo = null;
+  function shuffled() {
+    var a = CARDS.map(function (c) { return c.i; });
+    for (var k = a.length - 1; k > 0; k--) { var r = Math.floor(Math.random() * (k + 1)); var t = a[k]; a[k] = a[r]; a[r] = t; }
+    return a;
+  }
+  function build() {
+    fan.textContent = ""; nodes = [];
+    order = shuffled();
+    for (var k = 0; k < order.length; k++) { var d = el("div", "fcard"); d.setAttribute("aria-hidden", "true"); fan.appendChild(d); nodes.push(d); }
+    layoutFan();
+  }
+  function layoutFan() {
+    var W = fan.clientWidth; if (!W) return;
+    var cw = W < 360 ? 60 : W < 420 ? 70 : 86, ch = cw * 1.5;
+    var R = W < 420 ? 290 : 400;
+    var half = Math.max(60, W / 2 - cw / 2 - 6);
+    var A = Math.asin(Math.min(0.95, half / R)) * 180 / Math.PI;
+    var drop = R * (1 - Math.cos(A * Math.PI / 180));
+    var top = 26;
+    geo = { W: W, R: R, A: A, top: top, cw: cw, ch: ch };
+    fan.style.setProperty("--cw", cw + "px"); fan.style.setProperty("--ch", ch + "px");
+    fan.style.setProperty("--fr", R + "px"); fan.style.setProperty("--ft", top + "px");
+    fan.style.setProperty("--fh", Math.round(top + ch + drop + 14) + "px");
+    var n = nodes.length;
+    nodes.forEach(function (d, k) {
+      var a = n > 1 ? -A + (2 * A) * k / (n - 1) : 0;
+      d.style.setProperty("--a", a.toFixed(2) + "deg");
+      d.style.zIndex = k;
+    });
+  }
+  function idxAt(x, y) {
+    var r = fan.getBoundingClientRect();
+    var cx = r.left + r.width / 2, py = r.top + geo.top + geo.R;
+    var ang = Math.atan2(x - cx, py - y) * 180 / Math.PI;
+    var t = (ang + geo.A) / (2 * geo.A);
+    return Math.max(0, Math.min(nodes.length - 1, Math.round(t * (nodes.length - 1))));
+  }
+  function setHot(k, say) {
+    if (k === hot) return;
+    if (hot >= 0 && nodes[hot]) nodes[hot].classList.remove("hot");
+    hot = k;
+    if (k >= 0 && nodes[k]) {
+      nodes[k].classList.add("hot");
+      if (say) live.textContent = "左から" + (k + 1) + "枚目";
+    }
+  }
+  var down = false, downAt = null;
+  fan.addEventListener("pointerdown", function (e) {
+    if (busy) return;
+    down = true; downAt = [e.clientX, e.clientY];
+    setHot(idxAt(e.clientX, e.clientY));
+  });
+  fan.addEventListener("pointermove", function (e) {
+    if (busy) return;
+    if (down || e.pointerType === "mouse") setHot(idxAt(e.clientX, e.clientY));
+  });
+  fan.addEventListener("pointerup", function (e) {
+    if (!down || busy) return;
+    down = false;
+    draw(idxAt(e.clientX, e.clientY));
+  });
+  fan.addEventListener("pointercancel", function () { down = false; setHot(-1); });
+  fan.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse" && !down) setHot(-1); });
+  fan.addEventListener("keydown", function (e) {
+    if (busy) return;
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      var k = hot < 0 ? Math.floor(nodes.length / 2) : hot + (e.key === "ArrowRight" ? 1 : -1);
+      setHot(Math.max(0, Math.min(nodes.length - 1, k)), true);
+    } else if ((e.key === "Enter" || e.key === " ") && !e.repeat) {
+      e.preventDefault();
+      draw(hot < 0 ? Math.floor(nodes.length / 2) : hot);
+    }
+  });
+  fan.addEventListener("blur", function () { if (!busy) setHot(-1); });
+
+  function draw(k) {
+    if (busy || k < 0) return;
+    setHot(k);
+    openReveal(CARDS[order[k]], nodes[k], true, k);
+  }
+  $("drawRandom").addEventListener("click", function () {
+    if (busy) return;
+    var k = Math.floor(Math.random() * nodes.length);
+    if (calm.matches) { draw(k); return; }
+    busy = true;
+    var steps = 0, total = 9;
+    (function tick() {
+      setHot(Math.floor(Math.random() * nodes.length));
+      if (++steps < total) { setTimeout(tick, 70 + steps * 12); return; }
+      setHot(k); setTimeout(function () { busy = false; draw(k); }, 260);
+    })();
+  });
+  $("shuffle").addEventListener("click", function () {
+    if (busy) return;
+    setHot(-1);
+    live.textContent = "シャッフルしました";
+    if (calm.matches) { order = shuffled(); return; }
+    busy = true;
+    fan.classList.add("gather");
+    setTimeout(function () {
+      order = shuffled();
+      fan.classList.remove("gather");
+      setTimeout(function () { busy = false; }, 320);
+    }, 360);
+  });
+  var rz; window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(layoutFan, 120); });
+
+  /* ---------- 引いたカード ---------- */
+  var rv = $("reveal"), c3d = $("c3d"), c3dIn = $("c3dIn"), rvImg = $("rvImg");
+  var lastFocus = null, pickedNode = null, timers = [];
+  function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+  function openReveal(c, fromEl, flip, fanIdx) {
+    busy = true; lastFocus = fromEl && fromEl.tagName === "BUTTON" ? fromEl : fan;
+    pickedNode = flip ? fromEl : null;
+    $("rvNum").textContent = c.num;
+    $("rvName").textContent = c.ja;
+    $("rvEn").textContent = c.en;
+    $("rvLead").textContent = "この札が鍵になる物語（" + c.eps.length + "話）";
+    var ul = $("rvEps"); ul.textContent = "";
+    c.eps.forEach(function (n) {
+      var li = el("li"), a = el("a"); a.href = URL(n);
+      a.appendChild(el("span", "no", "第" + n + "話"));
+      a.appendChild(el("span", "tt mincho", EP[n][1]));
+      a.appendChild(el("span", "go", "›")).setAttribute("aria-hidden", "true");
+      li.appendChild(a); ul.appendChild(li);
+    });
+    rvImg.alt = c.ja + "のカード";
+    rvImg.src = "../img/card-index/" + c.key + ".webp";
+    document.documentElement.style.overflow = "hidden";
+    $("main").inert = true;
+    rv.classList.remove("on", "shown"); c3d.classList.remove("glow");
+    rv.hidden = false; rv.scrollTop = 0;
+    // 最初は裏向き（伏せて引いたとき）
+    c3dIn.style.transition = "none";
+    c3dIn.classList.toggle("flip", !!flip);
+    c3d.style.transition = "none"; c3d.style.transform = "";
+    if (flip && fromEl && !calm.matches) {
+      var a = fromEl.getBoundingClientRect(), b = c3d.getBoundingClientRect();
+      var s = a.width / b.width;
+      var dx = (a.left + a.width / 2) - (b.left + b.width / 2), dy = (a.top + a.height / 2) - (b.top + b.height / 2);
+      var ang = parseFloat(getComputedStyle(fromEl).getPropertyValue("--a")) || 0;
+      c3d.style.transform = "translate(" + dx + "px," + dy + "px) rotate(" + ang + "deg) scale(" + s + ")";
+      fromEl.classList.add("gone");
+    } else if (!flip && !calm.matches) {
+      c3d.style.transform = "scale(.86)";
+    }
+    void c3d.offsetWidth;
+    var ready = rvImg.decode ? Promise.race([rvImg.decode().catch(function () {}), new Promise(function (r) { setTimeout(r, 1500); })]) : Promise.resolve();
+    requestAnimationFrame(function () { rv.classList.add("on"); });
+    ready.then(function () {
+      if (rv.hidden) return;
+      c3d.style.transition = calm.matches ? "none" : "transform .55s cubic-bezier(.2,.7,.2,1)";
+      c3d.style.transform = "";
+      c3dIn.style.transition = calm.matches ? "none" : "";
+      later(function () { c3dIn.classList.remove("flip"); }, flip && !calm.matches ? 420 : 0);
+      later(function () {
+        c3d.classList.add("glow"); rv.classList.add("shown");
+        try { $("rvClose").focus({ preventScroll: true }); } catch (e) {}
+      }, calm.matches ? 0 : (flip ? 1300 : 350));
+    });
+  }
+  function closeReveal() {
+    if (rv.hidden) return;
+    timers.forEach(clearTimeout); timers = [];
+    rv.classList.remove("on", "shown");
+    var done = function () {
+      rv.hidden = true;
+      document.documentElement.style.overflow = "";
+      $("main").inert = false;
+      if (pickedNode) pickedNode.classList.remove("gone");
+      setHot(-1); busy = false;
+      // 伏せて引いたときは、束を切り直す
+      if (pickedNode) order = shuffled();
+      pickedNode = null;
+      try { (lastFocus || fan).focus({ preventScroll: true }); } catch (e) {}
+    };
+    if (calm.matches) done(); else setTimeout(done, 300);
+  }
+  $("rvClose").addEventListener("click", closeReveal);
+  $("rvBack").addEventListener("click", closeReveal);
+  rv.addEventListener("click", function (e) { if (e.target === rv) closeReveal(); });
+  document.addEventListener("keydown", function (e) {
+    if (rv.hidden) return;
+    if (e.key === "Escape") { e.preventDefault(); closeReveal(); return; }
+    if (e.key === "Tab") {
+      var f = [].slice.call(rv.querySelectorAll("button, a[href]"));
+      if (!f.length) return;
+      var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+  window.addEventListener("pageshow", function (e) { if (e.persisted && !rv.hidden) closeReveal(); });
+
+  build();
+})();
+</script>
 </body>
 </html>
