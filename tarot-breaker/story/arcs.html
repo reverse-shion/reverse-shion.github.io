@@ -61,10 +61,9 @@ h1{margin:6px 0 0;font-size:clamp(26px,7.4vw,36px);font-weight:700;letter-spacin
 /* 札を見て選ぶ */
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 8px;margin:18px 0 0}
 .gcard{display:flex;flex-direction:column;align-items:center;gap:4px;padding:0;border:0;background:none;text-align:center}
-.gcard img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:6px;box-shadow:0 0 0 1px rgba(233,199,122,.5),0 6px 12px rgba(0,0,0,.4);transition:transform .2s}
-.gcard:hover img{transform:translateY(-3px)}
-.gcard b{font-size:12px;font-weight:700;color:#FFF3D6;line-height:1.3}
-.gcard small{font-size:10px;letter-spacing:.06em;color:#B9B2FF;line-height:1}
+.gcard .tcard{position:relative;display:block;width:100%;aspect-ratio:2/3;border-radius:6px;box-shadow:0 0 0 1px rgba(233,199,122,.55),0 6px 12px rgba(0,0,0,.4);transition:transform .2s}
+.gcard:hover .tcard{transform:translateY(-3px)}
+.gcard .cnt{font-size:11px;letter-spacing:.06em;color:#B9B2FF;line-height:1.2}
 @media (min-width:560px){.grid{grid-template-columns:repeat(6,1fr)}}
 
 /* 目次 */
@@ -102,10 +101,7 @@ details[open] summary::after{transform:rotate(-135deg)}
 .c3d.glow .face.front{box-shadow:0 0 0 1.5px #FFE3A3,0 0 40px rgba(255,214,140,.55),0 18px 40px rgba(0,0,0,.6)}
 .rv-info{width:min(100%,480px);text-align:center;opacity:0;transform:translateY(10px);transition:opacity .5s,transform .5s}
 .reveal.shown .rv-info{opacity:1;transform:none}
-.rv-num{margin:16px 0 0;font-family:Georgia,serif;font-size:14px;letter-spacing:.3em;color:#E9C77A}
-.rv-name{margin:2px 0 0;font-size:30px;font-weight:700;letter-spacing:.12em;color:#FFF3D6;text-shadow:0 0 16px rgba(255,214,140,.45)}
-.rv-en{margin:0;font-family:Georgia,serif;font-size:13px;letter-spacing:.14em;color:#B9B2FF}
-.rv-lead{margin:18px 0 8px;font-size:13px;color:#CFC9EE}
+.rv-lead{margin:20px 0 8px;font-size:13px;color:#CFC9EE}
 .rv-eps{list-style:none;margin:0;padding:0;text-align:left}
 .rv-eps a{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 14px;margin-top:8px;border-radius:12px;
   background:rgba(255,255,255,.06);border:1px solid rgba(233,199,122,.35)}
@@ -114,6 +110,21 @@ details[open] summary::after{transform:rotate(-135deg)}
 .rv-eps .go{flex:none;font-size:20px;color:#E9C77A}
 .rv-acts{display:flex;justify-content:center;gap:10px;margin:20px 0 0}
 
+/* カードの枠（番号と名前の帯をカードの中に入れる） */
+.tcard{container-type:inline-size;overflow:hidden}
+.tcard img{width:100%;height:100%;object-fit:cover;display:block}
+.tframe{position:absolute;inset:0;pointer-events:none}
+.tframe::before{content:"";position:absolute;inset:4.5%;border:1px solid rgba(255,227,163,.7);border-radius:4px}
+.tnum{position:absolute;top:0;left:0;right:0;padding:6% 0 14%;text-align:center;font-family:Georgia,serif;font-size:13px;font-size:7.5cqw;letter-spacing:.22em;color:#FFE9B8;
+  text-shadow:0 0 6px rgba(0,0,0,.8);background:linear-gradient(rgba(8,6,24,.88),rgba(8,6,24,0))}
+.tname{position:absolute;left:0;right:0;bottom:0;padding:18% 4% 7%;text-align:center;background:linear-gradient(rgba(8,6,24,0),rgba(8,6,24,.92) 48%)}
+.tname b{display:block;font-family:"Shippori Mincho","Hiragino Mincho ProN",serif;font-weight:700;font-size:18px;font-size:10cqw;line-height:1.25;letter-spacing:.14em;color:#FFF3D6;text-shadow:0 0 10px rgba(255,214,140,.5)}
+.tname small{display:block;margin-top:2%;font-family:Georgia,serif;font-size:9px;font-size:4.6cqw;letter-spacing:.16em;color:#E9C77A}
+.tname b.long{font-size:8.4cqw;letter-spacing:.06em}
+.gcard .tname small{display:none}
+.gcard .tnum{font-size:9cqw}
+.gcard .tname b{font-size:12.5cqw;letter-spacing:.08em}
+.gcard .tname b.long{font-size:10cqw;letter-spacing:0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){
   .fcard,.c3d-in,.rv-info,.reveal{transition:none!important}
@@ -170,14 +181,12 @@ details[open] summary::after{transform:rotate(-135deg)}
   <button class="rv-close" id="rvClose" type="button" aria-label="閉じる">×</button>
   <div class="c3d" id="c3d">
     <div class="c3d-in" id="c3dIn">
-      <div class="face front"><img id="rvImg" alt=""></div>
+      <div class="face front tcard"><img id="rvImg" alt=""><div class="tframe" aria-hidden="true"><span class="tnum" id="rvNum"></span><span class="tname"><b id="rvJa"></b><small id="rvEn"></small></span></div></div>
       <div class="face back"><img src="../img/card-index/back.webp" alt=""></div>
     </div>
   </div>
   <div class="rv-info">
-    <p class="rv-num" id="rvNum"></p>
-    <h2 class="rv-name mincho" id="rvName"></h2>
-    <p class="rv-en" id="rvEn"></p>
+    <h2 class="sr" id="rvName"></h2>
     <p class="rv-lead" id="rvLead"></p>
     <ul class="rv-eps" id="rvEps"></ul>
     <div class="rv-acts"><button class="btn" id="rvBack" type="button">カードを戻す</button></div>
@@ -269,10 +278,12 @@ details[open] summary::after{transform:rotate(-135deg)}
     CARDS.forEach(function (c) {
       var b = el("button", "gcard"); b.type = "button";
       b.setAttribute("aria-label", c.ja + "（" + c.eps.length + "話）");
+      var face = el("span", "tcard");
       var im = el("img"); im.src = "../img/card-index/" + c.key + "-s.webp"; im.alt = ""; im.loading = "lazy"; im.decoding = "async";
-      b.appendChild(im);
-      b.appendChild(el("small", null, c.num));
-      b.appendChild(el("b", null, c.ja));
+      var fr = el("span", "tframe"), nm = el("span", "tname"), ja = el("b", c.ja.length >= 5 ? "long" : null, c.ja);
+      fr.appendChild(el("span", "tnum", c.num)); nm.appendChild(ja); nm.appendChild(el("small", null, c.en.toUpperCase())); fr.appendChild(nm);
+      face.appendChild(im); face.appendChild(fr); b.appendChild(face);
+      b.appendChild(el("span", "cnt", c.eps.length + "話"));
       b.addEventListener("click", function () { openReveal(c, b, false); });
       g.appendChild(b);
     });
@@ -414,8 +425,9 @@ details[open] summary::after{transform:rotate(-135deg)}
     busy = true; lastFocus = fromEl && fromEl.tagName === "BUTTON" ? fromEl : fan;
     pickedNode = flip ? fromEl : null;
     $("rvNum").textContent = c.num;
-    $("rvName").textContent = c.ja;
-    $("rvEn").textContent = c.en;
+    $("rvName").textContent = c.ja + "（" + c.en + "）";
+    $("rvJa").textContent = c.ja; $("rvJa").classList.toggle("long", c.ja.length >= 5);
+    $("rvEn").textContent = c.en.toUpperCase();
     $("rvLead").textContent = "この札が鍵になる物語（" + c.eps.length + "話）";
     var ul = $("rvEps"); ul.textContent = "";
     c.eps.forEach(function (n) {
@@ -425,7 +437,7 @@ details[open] summary::after{transform:rotate(-135deg)}
       a.appendChild(el("span", "go", "›")).setAttribute("aria-hidden", "true");
       li.appendChild(a); ul.appendChild(li);
     });
-    rvImg.alt = c.ja + "のカード";
+    rvImg.alt = "";
     rvImg.src = "../img/card-index/" + c.key + ".webp";
     document.documentElement.style.overflow = "hidden";
     $("main").inert = true;
