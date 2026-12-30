@@ -145,7 +145,7 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
 .reveal.on{opacity:1}
 .rv-close{position:absolute;top:calc(8px + env(safe-area-inset-top));right:8px;z-index:2;width:44px;height:44px;border:0;background:none;font-size:22px;color:var(--mist)}
 .c3d{position:relative;width:clamp(170px,min(60vw,34vh),250px);aspect-ratio:5/9;margin-top:24px;perspective:1200px;flex:none}
-.c3d-in{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.3,.7,.2,1)}
+.c3d-in{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .75s cubic-bezier(.3,.7,.2,1)}
 .c3d-in.flip{transform:rotateY(180deg)}
 .face{position:absolute;inset:0;border-radius:10px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 0 0 1px var(--gilt),0 22px 44px rgba(0,0,0,.6)}
 .face.back{transform:rotateY(180deg)}
@@ -159,10 +159,12 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
 .front .arc-ja{font-size:clamp(19px,min(6vw,3.6vh),25px);line-height:1.35;letter-spacing:.08em}
 .front .arc-en{font-size:clamp(12px,min(3.2vw,1.9vh),15px);letter-spacing:.12em}
 .front .arc-en.long{letter-spacing:.04em}
-.rv-info{position:relative;width:min(100%,480px);opacity:0;transform:translateY(8px);transition:opacity .5s,transform .5s}
+.rv-info{position:relative;width:min(100%,480px);opacity:0;transform:translateY(8px);transition:opacity .32s,transform .32s}
 .reveal.shown .rv-info{opacity:1;transform:none}
 .rv-quote{margin:22px 0 0;text-align:center}
 .rv-quote q{display:block;quotes:none;font-family:var(--mincho);font-size:clamp(17px,4.8vw,21px);line-height:1.75;letter-spacing:.04em;color:var(--paper);text-shadow:0 0 16px rgba(180,170,255,.22)}
+.rv-quote q{text-wrap:balance}
+.rv-quote q span{display:inline-block;max-width:100%}
 .rv-quote small{display:block;margin-top:8px;font-size:12px;color:var(--gilt)}
 .rv-go{display:flex;flex-direction:column;gap:10px;margin:20px auto 0;width:min(100%,320px)}
 .rv-go .btn{width:100%}
@@ -172,6 +174,15 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
 .rv-more summary::after{content:"";width:7px;height:7px;border:solid var(--gilt);border-width:0 1px 1px 0;transform:rotate(45deg);transition:transform .2s;margin-right:4px}
 .rv-more[open] summary::after{transform:rotate(-135deg)}
 .rv-more[hidden]{display:none}
+@media (max-width:340px){.rv-quote q{font-size:16px;letter-spacing:0}}
+@media (max-height:720px) and (orientation:portrait){
+  .reveal{padding-top:calc(6px + env(safe-area-inset-top))}
+  .c3d{margin-top:10px;width:clamp(150px,min(55vw,30vh),212px)}
+  .rv-quote{margin-top:14px}
+  .rv-quote q{line-height:1.6}
+  .rv-quote small{margin-top:4px}
+  .rv-go{margin-top:12px;gap:8px}
+}
 /* 星が集まって顕現する */
 .spark{position:fixed;left:0;top:0;width:3px;height:3px;border-radius:50%;background:#fff6dc;box-shadow:0 0 8px 2px rgba(255,226,160,.85);pointer-events:none;z-index:51;
   transition:transform .75s cubic-bezier(.55,0,.75,.4),opacity .75s ease-in}
@@ -480,7 +491,25 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
     $("rvJa").textContent = c.ja;
     $("rvEn").textContent = c.en; $("rvEn").classList.toggle("long", c.en.length >= 14);
     var qq = QUOTE[c.key] || { ep: c.eps[0], q: "" };
-    $("rvQuote").textContent = qq.q;
+    // 1行に収まらないときだけ、文節の境目で折り返す。
+    var quote = $("rvQuote");
+    var cut = {
+      fool:"泣くのも、", magician:"未来は……", "high-priestess":"あなたは",
+      empress:"夜を、", emperor:"者に、", hierophant:"なら、",
+      chariot:"なら、", strength:"やっぱり。", "wheel-of-fortune":"おまえを",
+      justice:"模した、", "hanged-man":"なのは、", death:"文面で、",
+      temperance:"笑ってたら、", devil:"自分が、", tower:"あなたは、",
+      star:"星が、", moon:"いいって、", judgement:"気持ちは、"
+    }[c.key];
+    var at = cut ? qq.q.indexOf(cut) : -1;
+    if (at < 0) {
+      quote.textContent = qq.q;
+    } else {
+      at += cut.length;
+      quote.textContent = "";
+      quote.appendChild(el("span", null, qq.q.slice(0, at)));
+      quote.appendChild(el("span", null, qq.q.slice(at)));
+    }
     $("rvQuote").parentNode.hidden = !qq.q;
     $("rvFrom").textContent = "第" + qq.ep + "話より";
     $("rvRead").href = URL(qq.ep);
@@ -507,9 +536,9 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
     c3dIn.classList.toggle("flip", !!flip);
     c3d.style.transition = "none"; c3d.style.transform = "";
     if (flip && fromEl && !calm.matches) {
-      var a = fromEl.getBoundingClientRect(), b = c3d.getBoundingClientRect();
-      var s = a.width / b.width;
-      var dx = (a.left + a.width / 2) - (b.left + b.width / 2), dy = (a.top + a.height / 2) - (b.top + b.height / 2);
+      var a = fromEl.getBoundingClientRect(), landing = c3d.getBoundingClientRect();
+      var s = a.width / landing.width;
+      var dx = (a.left + a.width / 2) - (landing.left + landing.width / 2), dy = (a.top + a.height / 2) - (landing.top + landing.height / 2);
       var ang = parseFloat(getComputedStyle(fromEl).getPropertyValue("--a")) || 0;
       c3d.style.transform = "translate(" + dx + "px," + dy + "px) rotate(" + ang + "deg) scale(" + s + ")";
       fromEl.classList.add("gone");
@@ -524,17 +553,18 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
       c3d.style.transition = calm.matches ? "none" : "transform .55s cubic-bezier(.2,.7,.2,1)";
       c3d.style.transform = "";
       c3dIn.style.transition = calm.matches ? "none" : "";
-      if (flip && !calm.matches) gather();
+      if (flip && !calm.matches) gather(landing);
       later(function () { c3dIn.classList.remove("flip"); }, flip && !calm.matches ? 700 : 0);
       later(function () {
         c3d.classList.add("glow"); rv.classList.add("shown");
         try { $("rvClose").focus({ preventScroll: true }); } catch (e) {}
-      }, calm.matches ? 0 : (flip ? 1500 : 350));
+      }, calm.matches ? 0 : (flip ? 1150 : 350));
     });
   }
   /* 周りの星がカードへ集まり、光がはじける */
-  function gather() {
-    var r = c3d.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  // 移動中の座標ではなく、変形前に計測した到着位置に星を集める。
+  function gather(r) {
+    var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     var vw = window.innerWidth, vh = window.innerHeight, list = [];
     for (var k = 0; k < 22; k++) {
       var sp = el("span", "spark");
