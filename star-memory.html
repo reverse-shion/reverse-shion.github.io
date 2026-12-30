@@ -899,15 +899,16 @@
     .sm-lines line.on{ stroke:rgba(255,236,190,.85); stroke-dasharray:none; }
     .sm-lines line.deep{ opacity:0; }
     .sm-map.open .sm-lines line.deep{ opacity:1; }
-    .sm-gate{ position:absolute; left:var(--x); top:var(--y); transform:translate(-50%,-50%); width:136px; min-height:44px; display:flex; flex-direction:column; align-items:center; gap:8px; text-decoration:none; color:#eef3ff; -webkit-tap-highlight-color:transparent; z-index:2; }
-    .sm-crystal{ position:relative; width:46px; height:70px; display:block; animation:smFloat 5s ease-in-out infinite; animation-delay:calc(var(--y) * -0.05s); filter:drop-shadow(0 0 14px color-mix(in srgb,var(--c) 70%,transparent)); transition:transform .35s, filter .35s; }
+    .sm-gate{ position:absolute; left:var(--x); top:var(--y); transform:translate(-50%,-50%); width:136px; min-height:44px; display:flex; flex-direction:column; align-items:center; gap:8px; text-decoration:none; color:#eef3ff; -webkit-tap-highlight-color:transparent; touch-action:manipulation; z-index:2; }
+    .sm-crystal{ position:relative; width:46px; height:70px; display:block; animation:smFloat 5s ease-in-out infinite; animation-delay:calc(var(--y) * -0.05s); transition:transform .35s, filter .35s; }
     .sm-crystal::before{ content:""; position:absolute; inset:0; clip-path:polygon(50% 0,100% 28%,82% 100%,18% 100%,0 28%); background:linear-gradient(160deg,#fff 0%,var(--c) 38%,color-mix(in srgb,var(--c) 45%,#0a0f2e) 100%); }
     .sm-crystal i{ position:absolute; left:50%; top:50%; width:120px; height:120px; margin:-60px 0 0 -60px; border-radius:50%; background:radial-gradient(circle,color-mix(in srgb,var(--c) 35%,transparent),transparent 65%); z-index:-1; pointer-events:none; }
     .is-start .sm-crystal{ width:62px; height:94px; }
     .is-start .sm-crystal i::after{ content:""; position:absolute; inset:18px; border-radius:50%; border:1px solid color-mix(in srgb,var(--c) 80%,#fff); animation:smRing 2.4s ease-out infinite; }
     .sm-gate-name{ word-break:keep-all; overflow-wrap:anywhere; font-size:12.5px; line-height:1.45; letter-spacing:.06em; text-align:center; text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 8px rgba(0,0,0,.7); }
     .is-start .sm-gate-name{ font-size:14px; font-weight:600; }
-    .sm-gate:hover .sm-crystal,.sm-gate:focus-visible .sm-crystal{ transform:scale(1.08); }
+    @media (hover:hover){ .sm-gate:hover .sm-crystal{ transform:scale(1.08); } .sm-gate:hover .sm-art{ opacity:.95; mix-blend-mode:normal; } }
+    .sm-gate:focus-visible .sm-crystal{ transform:scale(1.08); }
     .sm-gate:focus-visible{ outline:2px solid #ffe7ae; outline-offset:6px; border-radius:12px; }
     .sm-gate.sel .sm-crystal{ transform:scale(1.16); filter:drop-shadow(0 0 22px var(--c)) brightness(1.2); }
     .sm-map.has-sel .sm-gate:not(.sel){ opacity:.55; }
@@ -926,7 +927,7 @@
     .sm-hint{ margin:14px 0 0; font-size:13px; letter-spacing:.1em; color:#f6e7bd; }
     .sm-art{ position:absolute; inset:3px; clip-path:polygon(50% 0,100% 28%,82% 100%,18% 100%,0 28%); background:var(--art) center/cover no-repeat; opacity:.5; mix-blend-mode:screen; transition:opacity .35s; }
     .sm-crystal::before{ z-index:0; }
-    .sm-gate.sel .sm-art,.sm-gate:hover .sm-art{ opacity:.95; mix-blend-mode:normal; }
+    .sm-gate.sel .sm-art{ opacity:.95; mix-blend-mode:normal; }
     .sm-banner{ height:118px; margin:-16px -16px 12px; border-radius:22px 22px 0 0; background:var(--art,none) center/cover no-repeat; position:relative; }
     .sm-banner::after{ content:""; position:absolute; inset:0; border-radius:inherit; background:linear-gradient(180deg,transparent 45%,rgba(22,24,62,.96)); }
     .sm-sheet.greet .sm-acts{ position:absolute; top:14px; right:14px; margin:0; }
@@ -944,6 +945,30 @@
     .sm-confirm-acts button{ flex:1; min-height:44px; border-radius:999px; font:inherit; font-size:13px; cursor:pointer; }
     .sm-keep{ border:0; background:linear-gradient(135deg,#ffe7ae,#e9c06e); color:#1a1430; font-weight:700; }
     .sm-redo{ border:1px solid rgba(255,255,255,.35); background:transparent; color:#fff; }
+    .sm-head .memory-lead,.sm-hint{ word-break:keep-all; overflow-wrap:anywhere; }
+    @media (max-width:360px){
+      .sm-head .memory-lead{ font-size:13.5px; letter-spacing:.02em; }
+      .sm-hint{ font-size:12px; letter-spacing:.04em; }
+    }
+    /* 小さい画面では案内を詰める */
+    @media (max-height:700px), (max-width:360px){
+      .sm-sheet{ padding:12px 12px calc(12px + env(safe-area-inset-bottom)); }
+      .sm-banner{ height:72px; margin:-12px -12px 8px; }
+      .sm-face{ flex-basis:54px; height:54px; }
+      .sm-say{ font-size:14px; line-height:1.6; min-height:0; }
+      .sm-gate-title{ margin:8px 0 2px; font-size:16px; }
+      .sm-gate-cap{ font-size:12.5px; line-height:1.6; }
+      .sm-acts{ margin-top:10px; }
+      .sm-go,.sm-close{ min-height:44px; }
+      .sm-close{ flex-basis:44px; }
+      .sm-sheet.greet .sm-acts{ top:10px; right:10px; }
+      .sm-sheet.greet .sm-bubble{ margin-right:50px; }
+    }
+    @supports not (color: color-mix(in srgb, red 50%, blue)){
+      .sm-crystal::before{ background:linear-gradient(160deg,#fff 0%,var(--c) 40%,#1a2050 100%); }
+      .sm-crystal i{ background:radial-gradient(circle,rgba(170,200,255,.28),transparent 65%); }
+      .is-start .sm-crystal i::after{ border-color:rgba(200,225,255,.85); }
+    }
     @keyframes smFloat{ 0%,100%{ translate:0 0; } 50%{ translate:0 -6px; } }
     @keyframes smRing{ 0%{ transform:scale(.6); opacity:.9; } 100%{ transform:scale(1.5); opacity:0; } }
 
@@ -954,9 +979,10 @@
     .sm-guide{ display:flex; gap:12px; align-items:flex-end; }
     .sm-face{ position:relative; flex:0 0 72px; height:72px; }
     .sm-face i{ position:absolute; inset:0; background:center/contain no-repeat; }
-    .sm-mouth{ background-image:url(/assets/shiopon/toggle/toggle_mouth_close.png); }
+    .sm-mouth{ background-image:url(img/star-memory/shiopon-close.webp); }
     .sm-sheet.talking .sm-mouth{ animation:smMouth .24s steps(1) infinite; }
-    @keyframes smMouth{ 0%{ background-image:url(/assets/shiopon/toggle/toggle_mouth_open.png); } 50%{ background-image:url(/assets/shiopon/toggle/toggle_mouth_close.png); } }
+    @keyframes smMouth{ 0%{ background-image:url(img/star-memory/shiopon-open.webp); } 50%{ background-image:url(img/star-memory/shiopon-close.webp); } }
+    .sm-face::after{ content:""; position:absolute; width:0; height:0; background:url(img/star-memory/shiopon-open.webp); }
     .sm-bubble{ flex:1; position:relative; padding:10px 14px 12px; border-radius:14px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.14); }
     .sm-spk{ margin:0 0 4px; font-family:Arial,sans-serif; font-weight:700; font-size:13px; letter-spacing:.08em; color:#FFF9EF; text-shadow:0 0 8px rgba(255,202,122,.75),0 0 2px rgba(255,202,122,.9); }
     .sm-say{ margin:0; min-height:3em; font-size:15px; line-height:1.7; color:#fff; white-space:pre-line; }
@@ -1040,13 +1066,7 @@
     <section class="sm-sheet" id="smSheet" aria-labelledby="smGateName" hidden>
       <div class="sm-banner" id="smBanner" aria-hidden="true"></div>
       <div class="sm-guide">
-        <span class="sm-face" aria-hidden="true">
-          <i style="background-image:url(/assets/shiopon/toggle/toggle_shadow1.png)"></i>
-          <i style="background-image:url(/assets/shiopon/toggle/toggle_ear_neutral.png)"></i>
-          <i style="background-image:url(/assets/shiopon/toggle/toggle_base.png)"></i>
-          <i style="background-image:url(/assets/shiopon/toggle/toggle_eyes_open.png)"></i>
-          <i class="sm-mouth"></i>
-        </span>
+        <span class="sm-face" aria-hidden="true"><i class="sm-mouth"></i></span>
         <div class="sm-bubble">
           <p class="sm-spk">しおぽん</p>
           <p class="sm-say" id="smSay" aria-live="polite"></p>
