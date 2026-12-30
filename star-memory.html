@@ -1416,12 +1416,7 @@
       };
       const start = byKey("official");
       const coreGate = byKey("core");
-      const lines = {};
-      gates.forEach((g) => {
-        if (g === start) return;
-        const from = isDeep(g) && g !== coreGate ? coreGate : start;
-        lines[g.dataset.key] = [mkLine(from, g, isDeep(g) ? "deep" : "")];
-      });
+      /* 星座の線は、きみが触れた順につなぐ線だけを描く（公式から伸びる点線の案内線は使わない） */
       function drawTrail() {
         svg.querySelectorAll("line.trail").forEach((l) => l.remove());
         gates.forEach((g) => g.classList.toggle("touched", rec.order.includes(g.dataset.key)));
