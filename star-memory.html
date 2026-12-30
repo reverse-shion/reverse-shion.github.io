@@ -907,8 +907,9 @@
     .is-start .sm-crystal i::after{ content:""; position:absolute; inset:18px; border-radius:50%; border:1px solid color-mix(in srgb,var(--c) 80%,#fff); animation:smRing 2.4s ease-out infinite; }
     .sm-gate-name{ word-break:keep-all; overflow-wrap:anywhere; font-size:12.5px; line-height:1.45; letter-spacing:.06em; text-align:center; text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 8px rgba(0,0,0,.7); }
     .is-start .sm-gate-name{ font-size:14px; font-weight:600; }
-    @media (hover:hover){ .sm-gate:hover .sm-crystal{ transform:scale(1.08); } .sm-gate:hover .sm-art{ opacity:.95; mix-blend-mode:normal; } }
+    @media (hover:hover){ .sm-gate:hover .sm-crystal{ transform:scale(1.08); } .sm-gate:hover .sm-art{ opacity:.95; } }
     .sm-gate:focus-visible .sm-crystal{ transform:scale(1.08); }
+    .sm-gate{ cursor:pointer; }
     .sm-gate:focus-visible{ outline:2px solid #ffe7ae; outline-offset:6px; border-radius:12px; }
     .sm-gate.sel .sm-crystal{ transform:scale(1.16); filter:drop-shadow(0 0 22px var(--c)) brightness(1.2); }
     .sm-map.has-sel .sm-gate:not(.sel){ opacity:.55; }
@@ -919,15 +920,15 @@
     .sm-seal{ position:absolute; left:50%; top:89%; transform:translate(-50%,-50%); min-height:44px; padding:0 22px; border-radius:999px; border:1px solid rgba(240,220,160,.55); background:rgba(10,12,34,.55); color:#f6e7bd; font:inherit; font-size:13px; letter-spacing:.14em; white-space:nowrap; cursor:pointer; z-index:3; transition:opacity .4s; }
     .sm-map.open .sm-seal{ opacity:0; pointer-events:none; }
     .no-js .sm-seal{ display:none; }
-    .sm-lines line.trail{ stroke:rgba(255,226,150,.9); stroke-dasharray:none; stroke-width:1.6; filter:drop-shadow(0 0 3px rgba(255,210,120,.8)); }
-    .sm-gate.touched .sm-crystal::after{ content:""; position:absolute; right:-10px; top:-6px; width:9px; height:9px; background:#ffe7ae; clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%); filter:drop-shadow(0 0 4px #ffd37a); }
+    .sm-lines line.trail{ stroke:rgba(255,226,150,.9); stroke-dasharray:none; stroke-width:1.6; }
+    .sm-gate.touched .sm-crystal::after{ content:""; position:absolute; right:-10px; top:-6px; width:9px; height:9px; background:#ffe7ae; clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%); }
     .sm-reset-wrap{ text-align:center; margin:4px 0 0; }
     .sm-reset{ min-height:44px; padding:0 16px; border:0; background:transparent; color:rgba(220,228,255,.6); font:inherit; font-size:12px; letter-spacing:.1em; text-decoration:underline; cursor:pointer; }
     .sm-reset[hidden]{ display:none; }
     .sm-hint{ margin:14px 0 0; font-size:13px; letter-spacing:.1em; color:#f6e7bd; }
-    .sm-art{ position:absolute; inset:3px; clip-path:polygon(50% 0,100% 28%,82% 100%,18% 100%,0 28%); background:var(--art) center/cover no-repeat; opacity:.5; mix-blend-mode:screen; transition:opacity .35s; }
+    .sm-art{ position:absolute; inset:3px; clip-path:polygon(50% 0,100% 28%,82% 100%,18% 100%,0 28%); background:var(--art) center/cover no-repeat; opacity:.45; transition:opacity .35s; }
     .sm-crystal::before{ z-index:0; }
-    .sm-gate.sel .sm-art{ opacity:.95; mix-blend-mode:normal; }
+    .sm-gate.sel .sm-art{ opacity:.95; }
     .sm-banner{ height:118px; margin:-16px -16px 12px; border-radius:22px 22px 0 0; background:var(--art,none) center/cover no-repeat; position:relative; }
     .sm-banner::after{ content:""; position:absolute; inset:0; border-radius:inherit; background:linear-gradient(180deg,transparent 45%,rgba(22,24,62,.96)); }
     .sm-sheet.greet .sm-acts{ position:absolute; top:14px; right:14px; margin:0; }
@@ -935,7 +936,7 @@
     .sm-sheet.greet .sm-banner,.sm-sheet.greet .sm-gate-title,.sm-sheet.greet .sm-gate-cap,.sm-sheet.greet .sm-go{ display:none; }
     .sm-map.celebrate .sm-lines line.trail{ animation:smGlow 1.2s ease-in-out 3; }
     .sm-map.celebrate.all .sm-gate.touched .sm-crystal{ animation:smPulse 1.2s ease-in-out 3; }
-    @keyframes smGlow{ 50%{ stroke:#fff6d8; filter:drop-shadow(0 0 7px #ffd37a); } }
+    @keyframes smGlow{ 50%{ stroke:#fff6d8; stroke-width:3; } }
     @keyframes smPulse{ 50%{ transform:scale(1.18); filter:drop-shadow(0 0 24px var(--c)) brightness(1.3); } }
     .sm-confirm{ width:min(88vw,360px); padding:20px; border-radius:18px; border:1px solid rgba(255,255,255,.2); background:#12143a; color:#fff; }
     .sm-confirm::backdrop{ background:rgba(3,4,16,.6); }
@@ -956,6 +957,8 @@
       .is-start .sm-crystal i::after{ border-color:rgba(200,225,255,.85); }
     }
     @keyframes smFloat{ 0%,100%{ translate:0 0; } 50%{ translate:0 -6px; } }
+    .sm-crystal{ will-change:translate; }
+    .sm-map.has-sel .sm-crystal{ animation-play-state:paused; }
     @keyframes smRing{ 0%{ transform:scale(.6); opacity:.9; } 100%{ transform:scale(1.5); opacity:0; } }
 
     /* ===== しおぽんの案内 ===== */
@@ -964,12 +967,12 @@
     @keyframes smUp{ from{ transform:translate(-50%,40px); opacity:0; } }
     .sm-guide{ display:flex; gap:12px; align-items:flex-end; }
     .sm-face{ position:relative; flex:0 0 72px; height:72px; }
-    .sm-face i{ position:absolute; inset:0; background:center/contain no-repeat; }
-    .sm-mouth{ background-image:url(img/star-memory/shiopon-close.webp); }
-    .sm-sheet.talking .sm-mouth{ animation:smMouth .24s steps(1) infinite; }
-    @keyframes smMouth{ 0%{ background-image:url(img/star-memory/shiopon-open.webp); } 50%{ background-image:url(img/star-memory/shiopon-close.webp); } }
-    .sm-face::after{ content:""; position:absolute; width:0; height:0; background:url(img/star-memory/shiopon-open.webp); }
-    .sm-bubble{ flex:1; position:relative; padding:10px 14px 12px; border-radius:14px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.14); }
+    .sm-face img{ position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+    /* 口パクは、開いた口の画像を重ねて出し入れする（背景画像の切り替えはiPhoneで消えるため） */
+    .sm-face .sm-open{ opacity:0; }
+    .sm-sheet.talking .sm-open{ animation:smMouth .24s steps(1) infinite; }
+    @keyframes smMouth{ 0%{ opacity:1; } 50%{ opacity:0; } }
+    .sm-bubble{ flex:1; position:relative; padding:10px 14px 12px; border-radius:14px; background:#1d2052; border:1px solid rgba(255,255,255,.14); }
     .sm-spk{ margin:0 0 4px; font-family:Arial,sans-serif; font-weight:700; font-size:13px; letter-spacing:.08em; color:#FFF9EF; text-shadow:0 0 8px rgba(255,202,122,.75),0 0 2px rgba(255,202,122,.9); }
     .sm-say{ margin:0; min-height:3em; font-size:15px; line-height:1.7; color:#fff; white-space:pre-line; }
     .sm-gate-title{ margin:14px 0 4px; font-size:19px; letter-spacing:.06em; color:#fff; outline:none; }
@@ -980,10 +983,11 @@
     body.sm-sheet-open #svTalkBtn{ visibility:hidden; }
     body.sm-sheet-open .memory-main{ padding-bottom:300px; }
     @media (prefers-reduced-motion: reduce){
-      .sm-crystal,.is-start .sm-crystal i::after,.sm-sheet,.sm-sheet.talking .sm-mouth{ animation:none !important; }
+      .sm-crystal,.is-start .sm-crystal i::after,.sm-sheet,.sm-sheet.talking .sm-open{ animation:none !important; }
       .sm-gate.is-deep{ transition:none; }
       .sm-map.celebrate .sm-lines line.trail,.sm-map.celebrate.all .sm-gate.touched .sm-crystal{ animation:none !important; }
     }
+    @media (max-width:760px){ .star{ filter:none; } .orb{ filter:blur(16px); } }
     /* 水晶の当たり判定を、隣とかぶらない幅にする */
     .sm-gate{ width:min(136px,31%); }
     .sm-gate.is-start{ width:min(150px,38%); }
@@ -1091,7 +1095,7 @@
     <section class="sm-sheet" id="smSheet" aria-labelledby="smGateName" hidden>
       <div class="sm-banner" id="smBanner" aria-hidden="true"></div>
       <div class="sm-guide">
-        <span class="sm-face" aria-hidden="true"><i class="sm-mouth"></i></span>
+        <span class="sm-face" aria-hidden="true"><img src="img/star-memory/shiopon-close.webp" alt="" width="216" height="199" /><img class="sm-open" src="img/star-memory/shiopon-open.webp" alt="" width="216" height="199" /></span>
         <div class="sm-bubble">
           <p class="sm-spk">しおぽん</p>
           <p class="sm-say" id="smSay" aria-live="polite"></p>
@@ -1268,7 +1272,15 @@
       const confirmDlg = document.getElementById("smConfirm");
       const svg = document.getElementById("smLines");
       const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
-      gates.forEach((g) => g.style.setProperty("--art", `url(img/star-memory/${g.dataset.key}-s.webp)`));
+      gates.forEach((g) => {
+        g.style.setProperty("--art", `url(img/star-memory/${g.dataset.key}-s.webp)`);
+        /* 水晶を押したら必ず案内を出す：リンク先は案内の「行く」に移す（アプリ内ブラウザが直接開かないように） */
+        g.dataset.href = g.getAttribute("href");
+        g.removeAttribute("href");
+        g.setAttribute("role", "button");
+        g.tabIndex = 0;
+        g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); g.click(); } });
+      });
 
       /* ---- 記録（AGENTS.md の例外）：触れた順番、奥の門の開閉、星座の台詞をいくつ伝えたか ---- */
       const KEY = "sm_star_memory_v1";
@@ -1361,7 +1373,7 @@
         sheet.classList.remove("greet");
         title.textContent = g.querySelector(".sm-gate-name").textContent;
         cap.textContent = g.dataset.caption || "";
-        go.href = g.getAttribute("href");
+        go.href = g.dataset.href;
         go.dataset.core = g === coreGate ? "1" : "";
         go.textContent = g.dataset.btn || "この門へ行く";
         banner.style.setProperty("--art", `url(img/star-memory/${g.dataset.key}-l.webp)`);
@@ -1462,7 +1474,7 @@
       function setDeep(open) {
         map.classList.toggle("open", open);
         gates.filter(isDeep).forEach((g) => {
-          if (open) { g.removeAttribute("tabindex"); g.removeAttribute("aria-hidden"); g.inert = false; }
+          if (open) { g.tabIndex = 0; g.removeAttribute("aria-hidden"); g.inert = false; }
           else { g.tabIndex = -1; g.setAttribute("aria-hidden", "true"); g.inert = true; }
         });
         if (open) { seal.setAttribute("aria-hidden", "true"); seal.tabIndex = -1; seal.inert = true; }
