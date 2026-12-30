@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" class="no-js">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,10 +10,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="/css/shiopon-companion.css" />
-  <script src="/js/shiopon-visual.js"></script>
-  <script src="/js/shiopon-core.js"></script>
-  <script src="/js/shiopon-bootstrap.js"></script>
   <script src="/js/common.js"></script>
 
   <style>
@@ -892,6 +888,241 @@
       }
     }
   </style>
+
+  <style>
+    /* ===== 星図（始まりの町） ===== */
+    .sm-head{ text-align:center; }
+    .sm-head .memory-title{ font-size:clamp(28px,8vw,44px); letter-spacing:.12em; }
+    .sm-map{ transition:transform .4s ease; position:relative; width:min(100%,560px); margin:8px auto 0; height:clamp(500px,118vw,640px); }
+    .sm-lines{ position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+    .sm-lines line{ stroke:rgba(200,220,255,.22); stroke-width:.35; vector-effect:non-scaling-stroke; stroke-width:1; stroke-dasharray:3 5; transition:stroke .4s, opacity .4s; }
+    .sm-lines line.on{ stroke:rgba(255,236,190,.85); stroke-dasharray:none; }
+    .sm-lines line.deep{ opacity:0; }
+    .sm-map.open .sm-lines line.deep{ opacity:1; }
+    .sm-gate{ position:absolute; left:var(--x); top:var(--y); transform:translate(-50%,-50%); width:136px; min-height:44px; display:flex; flex-direction:column; align-items:center; gap:8px; text-decoration:none; color:#eef3ff; -webkit-tap-highlight-color:transparent; touch-action:manipulation; z-index:2; }
+    .sm-crystal{ position:relative; width:46px; height:70px; display:block; animation:smFloat 5s ease-in-out infinite; animation-delay:calc(var(--y) * -0.05s); transition:transform .35s, filter .35s; }
+    .sm-crystal::before{ content:""; position:absolute; inset:0; clip-path:polygon(50% 0,100% 28%,82% 100%,18% 100%,0 28%); background:linear-gradient(160deg,#fff 0%,var(--c) 38%,color-mix(in srgb,var(--c) 45%,#0a0f2e) 100%); }
+    .sm-crystal i{ position:absolute; left:50%; top:50%; width:120px; height:120px; margin:-60px 0 0 -60px; border-radius:50%; background:radial-gradient(circle,color-mix(in srgb,var(--c) 35%,transparent),transparent 65%); z-index:-1; pointer-events:none; }
+    .is-start .sm-crystal{ width:62px; height:94px; --cw:62px; }
+    .is-start .sm-crystal i::after{ content:""; position:absolute; inset:18px; border-radius:50%; border:1px solid color-mix(in srgb,var(--c) 80%,#fff); animation:smRing 2.4s ease-out infinite; }
+    .sm-gate-name{ word-break:keep-all; overflow-wrap:anywhere; font-size:12.5px; line-height:1.45; letter-spacing:.06em; text-align:center; text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 8px rgba(0,0,0,.7); }
+    .is-start .sm-gate-name{ font-size:14px; font-weight:600; }
+    @media (hover:hover){ .sm-gate:hover .sm-crystal{ transform:scale(1.08); } .sm-gate:hover .sm-art{ opacity:.95; } }
+    .sm-gate:focus-visible .sm-crystal{ transform:scale(1.08); }
+    .sm-gate{ cursor:pointer; }
+    .sm-gate:focus-visible{ outline:2px solid #ffe7ae; outline-offset:6px; border-radius:12px; }
+    .sm-gate.sel .sm-crystal{ transform:scale(1.16); filter:drop-shadow(0 0 22px var(--c)) brightness(1.2); }
+    .sm-map.has-sel .sm-gate:not(.sel){ opacity:.55; }
+    .sm-gate.is-deep{ opacity:0; pointer-events:none; transform:translate(-50%,-30%) scale(.6); transition:opacity .6s, transform .6s; }
+    .sm-map.open .sm-gate.is-deep{ opacity:1; pointer-events:none; transform:translate(-50%,-50%); }
+    .sm-map.open.has-sel .sm-gate.is-deep:not(.sel){ opacity:.55; }
+    .no-js .sm-gate.is-deep{ opacity:1; pointer-events:auto; transform:translate(-50%,-50%); }
+    .sm-seal{ position:absolute; left:50%; top:92%; transform:translate(-50%,-50%); min-height:44px; padding:0 22px; border-radius:999px; border:1px solid rgba(240,220,160,.55); background:rgba(10,12,34,.55); color:#f6e7bd; font:inherit; font-size:13px; letter-spacing:.14em; white-space:nowrap; cursor:pointer; z-index:3; transition:opacity .4s; }
+    .sm-map.open .sm-seal{ opacity:0; pointer-events:none; }
+    .no-js .sm-seal{ display:none; }
+    .sm-lines line.trail{ stroke:rgba(255,226,150,.9); stroke-dasharray:none; stroke-width:1.6; }
+    .sm-gate.touched .sm-crystal::after{ content:""; position:absolute; right:-10px; top:-6px; width:9px; height:9px; background:#ffe7ae; clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%); }
+    .sm-reset-wrap{ text-align:center; margin:4px 0 0; }
+    .sm-reset{ min-height:44px; padding:0 16px; border:0; background:transparent; color:rgba(220,228,255,.6); font:inherit; font-size:12px; letter-spacing:.1em; text-decoration:underline; cursor:pointer; }
+    .sm-reset[hidden]{ display:none; }
+    .sm-hint{ margin:14px 0 0; font-size:13px; letter-spacing:.1em; color:#f6e7bd; }
+    .sm-art{ position:absolute; inset:3px; clip-path:polygon(50% 0,100% 28%,82% 100%,18% 100%,0 28%); background:var(--art) center/cover no-repeat; opacity:.45; transition:opacity .35s; }
+    .sm-crystal::before{ z-index:0; }
+    .sm-gate.sel .sm-art{ opacity:.95; }
+    .sm-banner{ height:118px; margin:-16px -16px 12px; border-radius:22px 22px 0 0; background:var(--art,none) center/cover no-repeat; position:relative; }
+    .sm-banner::after{ content:""; position:absolute; inset:0; border-radius:inherit; background:linear-gradient(180deg,transparent 45%,rgba(22,24,62,.96)); }
+    .sm-sheet.greet .sm-acts{ position:absolute; top:14px; right:14px; margin:0; }
+    .sm-sheet.greet .sm-bubble{ margin-right:58px; }
+    .sm-sheet.greet .sm-banner,.sm-sheet.greet .sm-gate-title,.sm-sheet.greet .sm-gate-cap,.sm-sheet.greet .sm-go{ display:none; }
+    .sm-map.celebrate .sm-lines line.trail{ animation:smGlow 1.2s ease-in-out 3; }
+    .sm-map.celebrate.all .sm-gate.touched .sm-crystal{ animation:smPulse 1.2s ease-in-out 3; }
+    @keyframes smGlow{ 50%{ stroke:#fff6d8; stroke-width:3; } }
+    @keyframes smPulse{ 50%{ transform:scale(1.18); filter:drop-shadow(0 0 24px var(--c)) brightness(1.3); } }
+    .sm-confirm{ width:min(88vw,360px); padding:20px; border-radius:18px; border:1px solid rgba(255,255,255,.2); background:#12143a; color:#fff; }
+    .sm-confirm::backdrop{ background:rgba(3,4,16,.6); }
+    .sm-confirm-title{ margin:0 0 8px; font-size:16px; font-weight:600; }
+    .sm-confirm-text{ margin:0; font-size:13.5px; line-height:1.7; color:rgba(230,236,255,.85); }
+    .sm-confirm-acts{ display:flex; gap:10px; margin-top:16px; }
+    .sm-confirm-acts button{ flex:1; min-height:44px; border-radius:999px; font:inherit; font-size:13px; cursor:pointer; }
+    .sm-keep{ border:0; background:linear-gradient(135deg,#ffe7ae,#e9c06e); color:#1a1430; font-weight:700; }
+    .sm-redo{ border:1px solid rgba(255,255,255,.35); background:transparent; color:#fff; }
+    .sm-head .memory-lead,.sm-hint{ word-break:keep-all; overflow-wrap:anywhere; }
+    @media (max-width:360px){
+      .sm-head .memory-lead{ font-size:13.5px; letter-spacing:.02em; }
+      .sm-hint{ font-size:12px; letter-spacing:.04em; }
+    }
+    @supports not (color: color-mix(in srgb, red 50%, blue)){
+      .sm-crystal::before{ background:linear-gradient(160deg,#fff 0%,var(--c) 40%,#1a2050 100%); }
+      .sm-crystal i{ background:radial-gradient(circle,rgba(170,200,255,.28),transparent 65%); }
+      .is-start .sm-crystal i::after{ border-color:rgba(200,225,255,.85); }
+    }
+    @keyframes smFloat{ 0%,100%{ translate:0 0; } 50%{ translate:0 -6px; } }
+    .sm-crystal{ will-change:translate; }
+    .sm-map.has-sel .sm-crystal{ animation-play-state:paused; }
+    @keyframes smRing{ 0%{ transform:scale(.6); opacity:.9; } 100%{ transform:scale(1.5); opacity:0; } }
+
+    /* ===== しおぽんの案内 ===== */
+    .sm-sheet{ position:fixed; left:50%; bottom:0; z-index:60; width:min(100%,560px); transform:translateX(-50%); box-sizing:border-box; padding:16px 16px calc(16px + env(safe-area-inset-bottom)); border-radius:22px 22px 0 0; background:linear-gradient(180deg,rgba(22,24,62,.96),rgba(8,10,30,.98)); border:1px solid rgba(255,255,255,.16); border-bottom:0; box-shadow:0 -16px 40px rgba(0,0,0,.5); animation:smUp .32s ease-out; }
+    .sm-sheet[hidden]{ display:none; }
+    @keyframes smUp{ from{ transform:translate(-50%,40px); opacity:0; } }
+    .sm-guide{ display:flex; gap:12px; align-items:flex-end; }
+    .sm-face{ position:relative; flex:0 0 72px; height:72px; }
+    .sm-face img{ position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+    /* 口パクは、開いた口の画像を重ねて出し入れする（背景画像の切り替えはiPhoneで消えるため） */
+    .sm-face .sm-open{ opacity:0; }
+    .sm-sheet.talking .sm-open{ animation:smMouth .24s steps(1) infinite; }
+    @keyframes smMouth{ 0%{ opacity:1; } 50%{ opacity:0; } }
+    .sm-bubble{ flex:1; position:relative; padding:10px 14px 12px; border-radius:14px; background:#1d2052; border:1px solid rgba(255,255,255,.14); }
+    .sm-spk{ margin:0 0 4px; font-family:Arial,sans-serif; font-weight:700; font-size:13px; letter-spacing:.08em; color:#FFF9EF; text-shadow:0 0 8px rgba(255,202,122,.75),0 0 2px rgba(255,202,122,.9); }
+    .sm-say{ margin:0; min-height:3em; font-size:15px; line-height:1.7; color:#fff; white-space:pre-line; }
+    .sm-gate-title{ margin:14px 0 4px; font-size:19px; letter-spacing:.06em; color:#fff; outline:none; }
+    .sm-gate-cap{ margin:0; font-size:13.5px; line-height:1.7; color:rgba(230,236,255,.82); }
+    .sm-acts{ display:flex; gap:10px; margin-top:14px; }
+    .sm-go{ flex:1; display:flex; align-items:center; justify-content:center; min-height:48px; border-radius:999px; background:linear-gradient(135deg,#ffe7ae,#e9c06e); color:#1a1430; font-weight:700; letter-spacing:.12em; text-decoration:none; }
+    .sm-close{ flex:0 0 48px; min-height:48px; border-radius:50%; border:1px solid rgba(255,255,255,.3); background:transparent; color:#fff; font-size:20px; cursor:pointer; }
+
+    body.sm-sheet-open .memory-main{ padding-bottom:300px; }
+    @media (prefers-reduced-motion: reduce){
+      .sm-crystal,.is-start .sm-crystal i::after,.sm-sheet,.sm-sheet.talking .sm-open{ animation:none !important; }
+      .sm-gate.is-deep{ transition:none; }
+      .sm-map.celebrate .sm-lines line.trail,.sm-map.celebrate.all .sm-gate.touched .sm-crystal{ animation:none !important; }
+    }
+    @media (max-width:760px){ .star{ filter:none; } .orb{ filter:blur(16px); } }
+    .memory-main{ padding-top:calc(18px + env(safe-area-inset-top)) !important; overflow-x:clip; }
+    /* ===== 見出し：文字だけ。光が流れて、特別な場所だと感じさせる ===== */
+    .sm-head{ position:relative; text-align:center; padding:6px 0 0; }
+    .sm-title{ margin:0; font-size:clamp(34px,10vw,52px); font-weight:700; letter-spacing:.22em; padding-left:.22em; line-height:1.2;
+      background:linear-gradient(100deg,#e9eeff 0%,#e9eeff 38%,#fff7dc 47%,#ffffff 50%,#fff7dc 53%,#e9eeff 62%,#e9eeff 100%); background-size:260% 100%;
+      -webkit-background-clip:text; background-clip:text; color:transparent; animation:smShine 6s ease-in-out infinite;
+      filter:drop-shadow(0 0 14px rgba(150,200,255,.45)); }
+    .sm-sub{ margin:6px 0 0; font-size:11px; letter-spacing:.42em; padding-left:.42em; color:rgba(220,230,255,.7); }
+    @keyframes smShine{ 0%,15%{ background-position:100% 0; } 60%,100%{ background-position:0 0; } }
+    @supports not ((-webkit-background-clip:text) or (background-clip:text)){ .sm-title{ color:#f4f6ff; background:none; } }
+    /* ===== 星図の舞台：クリスタルが自然に生える、星の国の夜の街 ===== */
+    .sm-map::before{ content:""; position:absolute; left:50%; top:6%; width:100vw; max-width:900px; height:100%; transform:translateX(-50%); z-index:0; pointer-events:none;
+      background:none; opacity:.55;
+      -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 30%,#000 75%,transparent 100%); mask-image:linear-gradient(180deg,transparent 0%,#000 30%,#000 75%,transparent 100%); }
+    .sm-lines{ z-index:1; }
+    /* 水晶を大きく */
+    .sm-map{ height:clamp(540px,138vw,700px); }
+    .sm-crystal{ width:60px; height:90px; --cw:60px; }
+    .is-start .sm-crystal{ width:80px; height:120px; --cw:80px; }
+    .sm-crystal i{ width:150px; height:150px; margin:-75px 0 0 -75px; }
+    .sm-gate-name{ font-size:13px; }
+    .is-start .sm-gate-name{ font-size:15px; }
+    @media (prefers-reduced-motion: reduce){ .sm-title{ animation:none; background-position:50% 0; } }
+    /* 水晶の当たり判定を、隣とかぶらない幅にする */
+    .sm-gate{ width:min(136px,31%); }
+    .sm-gate.is-start{ width:min(150px,34%); }
+    .sm-gate.is-deep{ width:min(120px,27%); }
+    /* 押せるのは水晶と名前だけ（枠の空いた角で隣の門を奪わない） */
+    .sm-gate{ pointer-events:none; gap:0 !important; }
+    .sm-gate .sm-crystal,.sm-gate .sm-gate-name{ pointer-events:auto; }
+    /* 押せる幅は最低44px。見た目の水晶は ::before で内側に描く */
+    .sm-gate .sm-crystal{ min-width:44px; }
+    .sm-gate .sm-crystal::before{ left:50%; right:auto; width:var(--cw,46px); transform:translateX(-50%); }
+    .sm-gate .sm-art{ left:50%; right:auto; width:calc(var(--cw,46px) - 6px); transform:translateX(-50%); }
+    .sm-gate-name{ min-width:44px; margin-top:-12px; padding-top:20px; }
+    .sm-map:not(.open) .sm-gate.is-deep .sm-crystal,.sm-map:not(.open) .sm-gate.is-deep .sm-gate-name{ pointer-events:none; }
+    .no-js .sm-gate.is-deep .sm-crystal,.no-js .sm-gate.is-deep .sm-gate-name{ pointer-events:auto; }
+    /* 左下の「みんなと話す」は、このページでは星図に重ならないよう、ページの下に置く */
+    /* 「みんなと話す」（シオンたちのスキット）の入口：見出しの右上。固定しないので星図の上にはかぶらない */
+    html body #svTalkBtn{ position:absolute !important; top:calc(14px + env(safe-area-inset-top)) !important; right:calc(12px + env(safe-area-inset-right)) !important; left:auto !important; bottom:auto !important; width:52px !important; height:52px !important; margin:0 !important; z-index:20 !important; }
+    @media (prefers-reduced-motion: reduce){ html body #svTalkBtn{ animation:none !important; } }
+    /* 狭い画面では水晶を少し小さくして、上下の門の当たり判定が重ならないようにする */
+    @media (max-width:360px){
+      .sm-crystal{ width:50px; height:74px; --cw:50px; }
+      .is-start .sm-crystal{ width:64px; height:96px; --cw:64px; }
+      .sm-crystal i{ width:120px; height:120px; margin:-60px 0 0 -60px; }
+      .sm-gate-name{ padding-top:17px; }
+      .sm-gate-name{ font-size:11.5px; line-height:1.35; }
+      .is-start .sm-gate-name{ font-size:12.5px; }
+    }
+    /* 小さい画面では案内を詰める */
+    @media (max-height:700px), (max-width:360px){
+      .sm-sheet{ padding:12px 12px calc(12px + env(safe-area-inset-bottom)); }
+      .sm-banner{ height:72px; margin:-12px -12px 8px; }
+      .sm-face{ flex-basis:54px; height:54px; }
+      .sm-say{ font-size:14px; line-height:1.6; min-height:0; }
+      .sm-gate-title{ margin:8px 0 2px; font-size:16px; }
+      .sm-gate-cap{ font-size:12.5px; line-height:1.6; }
+      .sm-acts{ margin-top:10px; }
+      .sm-go,.sm-close{ min-height:44px; }
+      .sm-close{ flex-basis:44px; }
+      .sm-sheet.greet .sm-acts{ top:10px; right:10px; }
+      .sm-sheet.greet .sm-bubble{ margin-right:50px; }
+    }
+    /* ===== しおぽんのセリフウインドウ（ゲーム・公式サイトと同じ形） ===== */
+    .sm-sheet{ left:10px !important; right:10px; bottom:calc(10px + env(safe-area-inset-bottom)) !important; width:auto !important; max-width:540px; margin:0 auto; transform:none !important; padding:0 !important; border:0 !important; border-radius:0 !important; background:none !important; box-shadow:none !important; animation:smWin .28s ease-out; }
+    @keyframes smWin{ from{ opacity:0; translate:0 14px; } }
+    .sm-vh{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; margin:0; }
+    .sm-win{ position:relative; box-sizing:border-box; padding:12px 16px 14px; border:1px solid rgba(217,190,128,.48); border-radius:10px; background:linear-gradient(180deg,rgba(11,18,46,.98),rgba(5,10,29,.97)); box-shadow:0 14px 38px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,243,207,.06); }
+    .sm-win .sm-face{ position:absolute; left:8px; top:-42px; width:62px; height:58px; flex:none; }
+    .sm-win .sm-spk{ margin:0 44px 6px 64px; font-family:Arial,"Hiragino Kaku Gothic ProN","Hiragino Sans",sans-serif; font-size:13px; font-weight:700; line-height:1.2; letter-spacing:.08em; color:#FFF9EF; text-shadow:0 0 2px rgba(255,202,122,.82),0 0 6px rgba(255,202,122,.30); }
+    .sm-win .sm-say{ margin:0; min-height:0; font-size:16px; line-height:1.6; color:#fff; white-space:pre-line; text-shadow:none; }
+    .sm-win .sm-acts{ display:flex; gap:8px; margin-top:10px; position:static; }
+    .sm-sheet.greet .sm-acts{ display:none; }
+    .sm-win .sm-go,.sm-win .sm-other{ flex:1; display:flex; align-items:center; justify-content:center; min-height:44px; padding:0 10px; border-radius:6px; font:inherit; font-size:14px; letter-spacing:.06em; text-decoration:none; cursor:pointer; }
+    .sm-win .sm-go{ background:linear-gradient(180deg,rgba(255,231,174,.95),rgba(226,190,112,.95)); color:#1a1430; font-weight:700; border:1px solid rgba(255,243,207,.7); }
+    .sm-win .sm-other{ background:rgba(255,255,255,.04); color:#f3ecd6; border:1px solid rgba(217,190,128,.48); }
+    .sm-win .sm-close{ position:absolute; top:0; right:0; width:44px; height:44px; min-height:0; padding:0; border:0; border-radius:0; background:none; color:rgba(255,243,207,.8); font-size:18px; line-height:44px; cursor:pointer; }
+    .sm-sheet.greet .sm-acts{ position:static; }
+    body.sm-sheet-open .memory-main{ padding-bottom:240px; }
+    /* 選んだ水晶：中央へ運んで大きく。ほかと背景は少し暗く */
+    .sm-gate{ transition:transform .5s cubic-bezier(.22,.8,.25,1), opacity .4s; }
+    .sm-gate.sel{ z-index:6; }
+    .sm-gate.sel .sm-crystal{ transform:none; filter:drop-shadow(0 0 18px var(--c)) brightness(1.15); }
+    .sm-gate.sel .sm-gate-name{ font-weight:600; text-shadow:0 0 10px rgba(0,0,0,.95),0 0 4px rgba(0,0,0,.95); }
+    .sm-map.has-sel .sm-gate:not(.sel){ opacity:.28; }
+    .sm-map.open.has-sel .sm-gate.is-deep:not(.sel){ opacity:.28; }
+    .sm-map.has-sel .sm-lines{ opacity:.25; transition:opacity .4s; }
+    .sm-map.has-sel::before{ opacity:.3; transition:opacity .4s; }
+    /* 星座ができたとき：金の光が星座をなぞる */
+    .sm-map.celebrate .sm-lines line.trail{ animation:smDraw .3s ease-out both, smGlow 1.2s ease-in-out 2; animation-delay:calc(var(--i,0) * .16s), calc(var(--i,0) * .16s + .3s); }
+    @keyframes smDraw{ from{ opacity:0; stroke-width:4; } to{ opacity:1; } }
+    .sm-map:not(.open) .sm-gate.is-deep{ opacity:0 !important; }
+    /* 名前は決めた位置で改行し、1文字だけ落ちないようにする */
+    .sm-gate-name{ white-space:nowrap; width:max-content; max-width:none; }
+    @media (max-width:400px){ .is-start .sm-gate-name{ font-size:13.5px; letter-spacing:.04em; } }
+    .sm-map{ height:clamp(570px,148vw,730px); }
+    @media (prefers-reduced-motion: reduce){
+      .sm-sheet{ animation:none; }
+      .sm-gate{ transition:none; }
+      .sm-map.celebrate .sm-lines line.trail{ animation:none !important; }
+    }
+    @media (max-width:360px){
+      .sm-win .sm-say{ font-size:14.5px; }
+      .sm-win .sm-face{ width:54px; height:50px; top:-36px; }
+      .sm-win .sm-spk{ margin-left:56px; }
+    }
+    /* しおぽんの顔：公式サイトと同じ、金の細い輪の丸い枠 */
+    .sm-win .sm-face{ left:12px; top:-30px; width:56px; height:56px; border:1.5px solid rgba(233,199,122,.95); border-radius:50%; overflow:hidden; background:#0E1234; box-shadow:0 0 0 3px rgba(14,18,52,.6),0 0 16px rgba(255,214,140,.55); }
+    .sm-win .sm-face img{ object-fit:cover; }
+    .sm-win .sm-spk{ margin-left:78px; }
+    @media (max-width:360px){ .sm-win .sm-face{ width:48px; height:48px; top:-26px; } .sm-win .sm-spk{ margin-left:68px; } }
+    /* ===== 背景：セフィロトの樹（幹が公式の水晶の後ろ、枝葉が見出し、根が下の段） ===== */
+    .sm-map::before{ background:url(img/star-memory/tree-bg.webp) center top/auto 100% no-repeat; opacity:.95; top:-24%; height:118%;
+      -webkit-mask-image:linear-gradient(180deg,transparent 0%,transparent 8%,#000 30%,#000 86%,transparent 100%); mask-image:linear-gradient(180deg,transparent 0%,transparent 8%,#000 30%,#000 86%,transparent 100%); }
+    .sm-title{ filter:drop-shadow(0 0 14px rgba(150,200,255,.45)) drop-shadow(0 2px 10px rgba(2,4,18,.95)); }
+    .sm-head{ z-index:3; }
+    .sm-map.has-sel::before{ opacity:.35; }
+    /* 星座の線は、樹の金と区別して白銀に */
+    .sm-lines line{ stroke:rgba(200,220,255,.26); }
+    .sm-lines line.on{ stroke:rgba(235,244,255,.85); }
+    .sm-lines line.trail{ stroke:rgba(236,244,255,.95); stroke-width:1.8; }
+    @keyframes smGlow{ 50%{ stroke:#ffffff; stroke-width:3.4; } }
+    .sm-gate.touched .sm-crystal::after{ background:#eef4ff; }
+    /* 名前は樹の光の上でも読めるように */
+    .sm-gate-name{ text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 10px rgba(4,6,24,.95),0 0 18px rgba(4,6,24,.8); }
+    /* 来たときだけ、しおぽんが「みんなと話す」（シオンたちのスキット）へ誘う */
+    .sm-win .sm-invite{ display:none; }
+    .sm-sheet.greet.invite .sm-win .sm-invite{ display:flex; }
+    .sm-win .sm-invite .sm-other{ flex:0 1 auto; min-width:52%; margin-left:auto; }
+    /* 選んだ水晶は大きく前に出るが、タップは後ろの水晶へ通す（ほかの水晶へ切り替えられるように） */
+    .sm-gate.sel .sm-crystal,.sm-gate.sel .sm-gate-name{ pointer-events:none; }
+    /* 星座の演出で星図を縮めても、押せる幅は44pxを保つ */
+    .sm-gate .sm-crystal,.sm-gate-name{ min-width:calc(44px / var(--k, 1)); }
+  </style>
 </head>
 <body>
   <div class="bg" aria-hidden="true"></div>
@@ -902,319 +1133,77 @@
   <div class="core-transition" aria-hidden="true"></div>
 
   <main class="memory-main">
-    <header class="memory-header">
-      <p class="memory-subtitle">星の記憶 — Aster Memory</p>
-      <h1 class="memory-title">物語・記録・共鳴へつながる、星界の八つの結晶回廊</h1>
-      <p class="memory-lead">
-        ここに並ぶクリスタルは、TAROT BREAKERの世界へ続く記憶の門。<br />
-        物語の入口を辿るもよし、ゲームに触れるもよし、深層の神託へ降りるもよし。<br />
-        あなたの心が反応する結晶に、そっと触れてください。
-      </p>
-      <div class="memory-tags" aria-label="サイト案内">
-        <span class="memory-tag">公式サイト</span>
-        <span class="memory-tag">学園領域</span>
-        <span class="memory-tag">DiCoゲーム</span>
-        <span class="memory-tag">星界中枢</span>
-        <span class="memory-tag">神託</span>
-        <span class="memory-tag">コミュニティ</span>
-        <span class="memory-tag">記録</span>
-        <span class="memory-tag">アーカイブ</span>
-      </div>
+    <header class="sm-head">
+      <h1 class="sm-title">星の記憶</h1>
+      <p class="sm-sub">ASTER MEMORY</p>
     </header>
 
-    <div class="grid-shell">
-      <section class="crystal-grid" aria-label="星の記憶ゲート一覧">
-
-        <!-- TAROT BREAKER 公式 -->
-        <a class="crystal-gate gate-official is-featured" href="tarot-breaker/" aria-label="TAROT BREAKER 公式へ移動">
-          <div class="crystal-aura">
-            <div class="crystal-ring"></div>
-            <div class="crystal-ring-2"></div>
-          </div>
-          <div class="crystal-shards" aria-hidden="true">
-            <span style="--rot:-14deg"></span>
-            <span style="--rot:16deg"></span>
-            <span style="--rot:8deg"></span>
-            <span style="--rot:-10deg"></span>
-          </div>
-          <div class="crystal-inner">
-            <div class="crystal-topline">
-              <span class="crystal-kicker">Official Gateway</span>
-              <span class="crystal-arrow">↗</span>
-            </div>
-            <div class="crystal-core"><span class="crystal-light"></span></div>
-            <h2 class="crystal-title">TAROT BREAKER 公式</h2>
-            <p class="crystal-caption">
-              TAROT BREAKERの物語、世界観、登場人物、導線をまとめた公式入口。
-              初めて訪れる人にも分かりやすく、すべての始まりに触れられる中心サイト。
-            </p>
-            <div class="crystal-meta">
-              <span class="crystal-chip">初見向け</span>
-              <span class="crystal-chip">世界観入口</span>
-              <span class="crystal-chip">最重要導線</span>
-            </div>
-            <div class="crystal-footer">
-              <span class="crystal-enter">最初に触れるべき結晶</span>
-              <span class="crystal-status">OPEN GATE</span>
-            </div>
-          </div>
+    <section class="sm-map" id="smMap" aria-label="星図">
+      <svg class="sm-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" id="smLines"></svg>
+        <a class="sm-gate is-start" href="tarot-breaker/" data-key="official" data-name="TAROT BREAKER 公式" data-caption="すべては、ある夜のタロット配信から始まった。" data-btn="物語に触れる" style="--c:#75c8ff;--x:50%;--y:39%">
+          <span class="sm-crystal" aria-hidden="true"><i></i><b class="sm-art"></b></span>
+          <span class="sm-gate-name">TAROT BREAKER<br>公式</span>
         </a>
-
-        <!-- CAMPUS -->
-        <a class="crystal-gate gate-campus" href="campus.html" aria-label="TAROT BREAKER Campusへ移動">
-          <div class="crystal-aura">
-            <div class="crystal-ring"></div>
-            <div class="crystal-ring-2"></div>
-          </div>
-          <div class="crystal-shards" aria-hidden="true">
-            <span style="--rot:-12deg"></span>
-            <span style="--rot:18deg"></span>
-            <span style="--rot:6deg"></span>
-            <span style="--rot:-8deg"></span>
-          </div>
-          <div class="crystal-inner">
-            <div class="crystal-topline">
-              <span class="crystal-kicker">Campus Realm</span>
-              <span class="crystal-arrow">↗</span>
-            </div>
-            <div class="crystal-core"><span class="crystal-light"></span></div>
-            <h2 class="crystal-title">TAROT BREAKER Campus</h2>
-            <p class="crystal-caption">
-              シオンたちが息づく学園領域。
-              日常、関係性、空気感に触れながら、物語の“人の温度”を感じられるキャンパスゲート。
-            </p>
-            <div class="crystal-meta">
-              <span class="crystal-chip">学園</span>
-              <span class="crystal-chip">キャラクター導線</span>
-              <span class="crystal-chip">日常領域</span>
-            </div>
-            <div class="crystal-footer">
-              <span class="crystal-enter">学園世界へ降りる</span>
-              <span class="crystal-status">CHARACTER ACCESS</span>
-            </div>
-          </div>
+        <a class="sm-gate" href="campus.html" data-key="campus" data-name="TAROT BREAKER Campus" data-caption="シオンたちが過ごす、大学での日常。" data-btn="校内を歩く" style="--c:#b595ff;--x:22%;--y:12%">
+          <span class="sm-crystal" aria-hidden="true"><i></i><b class="sm-art"></b></span>
+          <span class="sm-gate-name">TAROT BREAKER<br>Campus</span>
         </a>
-
-        <!-- ARU -->
-        <a class="crystal-gate gate-aru" href="di/di.html" aria-label="ARUへ移動">
-          <div class="crystal-aura">
-            <div class="crystal-ring"></div>
-            <div class="crystal-ring-2"></div>
-          </div>
-          <div class="crystal-shards" aria-hidden="true">
-            <span style="--rot:-15deg"></span>
-            <span style="--rot:14deg"></span>
-            <span style="--rot:9deg"></span>
-            <span style="--rot:-7deg"></span>
-          </div>
-          <div class="crystal-inner">
-            <div class="crystal-topline">
-              <span class="crystal-kicker">DiCo Resonance</span>
-              <span class="crystal-arrow">↗</span>
-            </div>
-            <div class="crystal-core"><span class="crystal-light"></span></div>
-            <h2 class="crystal-title">ARU</h2>
-            <p class="crystal-caption">
-              DiCoが導く共鳴ゲーム領域。
-              リズム、光、反応が重なり合い、TAROT BREAKERの鼓動を“体験”として味わえるプレイ空間。
-            </p>
-            <div class="crystal-meta">
-              <span class="crystal-chip">DiCo</span>
-              <span class="crystal-chip">ゲーム体験</span>
-              <span class="crystal-chip">共鳴演出</span>
-            </div>
-            <div class="crystal-footer">
-              <span class="crystal-enter">プレイ領域へ接続</span>
-              <span class="crystal-status">PLAYABLE SYSTEM</span>
-            </div>
-          </div>
+        <a class="sm-gate" href="di/di.html" data-key="aru" data-name="ARU" data-caption="リズムに合わせて、DiCoと共鳴するゲーム。" data-btn="DiCoと遊ぶ" style="--c:#58f0ff;--x:78%;--y:12%">
+          <span class="sm-crystal" aria-hidden="true"><i></i><b class="sm-art"></b></span>
+          <span class="sm-gate-name">ARU</span>
         </a>
-
-        <!-- 星命核 -->
-        <a class="crystal-gate gate-core is-featured is-core" href="cosmic-resonance-tunnel.html" aria-label="星命核へ移動">
-          <div class="crystal-aura">
-            <div class="crystal-ring"></div>
-            <div class="crystal-ring-2"></div>
-          </div>
-          <div class="crystal-shards" aria-hidden="true">
-            <span style="--rot:-16deg"></span>
-            <span style="--rot:16deg"></span>
-            <span style="--rot:8deg"></span>
-            <span style="--rot:-9deg"></span>
-          </div>
-          <div class="crystal-inner">
-            <div class="crystal-topline">
-              <span class="crystal-kicker">Star-Soul Core</span>
-              <span class="crystal-arrow">↗</span>
-            </div>
-            <div class="crystal-core"><span class="crystal-light"></span></div>
-            <h2 class="crystal-title">星命核</h2>
-            <p class="crystal-caption">
-              星と魂の記録が集束する中枢結晶。
-              TAROT BREAKER世界の深層へつながる、もっとも神秘的で特別な深部ゲート。
-            </p>
-            <div class="crystal-meta">
-              <span class="crystal-chip">中枢領域</span>
-              <span class="crystal-chip">深層導線</span>
-              <span class="crystal-chip">特別演出</span>
-            </div>
-            <div class="crystal-footer">
-              <span class="crystal-enter">星界の深部へ降下する</span>
-              <span class="crystal-status">CORE LINK</span>
-            </div>
-          </div>
+        <a class="sm-gate" href="starting-town.html" data-key="discord" data-name="Discord「始まりの町」" data-caption="仲間が集うDiscordの広場と、記憶の泉へ。" data-btn="町を訪れる" style="--c:#74e8c9;--x:22%;--y:65%">
+          <span class="sm-crystal" aria-hidden="true"><i></i><b class="sm-art"></b></span>
+          <span class="sm-gate-name">Discord<br>「始まりの町」</span>
         </a>
-
-        <!-- セレフィアス -->
-        <a class="crystal-gate gate-oracle" href="serephias-chamber.html" aria-label="セレフィアスのお告げの間へ移動">
-          <div class="crystal-aura">
-            <div class="crystal-ring"></div>
-            <div class="crystal-ring-2"></div>
-          </div>
-          <div class="crystal-shards" aria-hidden="true">
-            <span style="--rot:-13deg"></span>
-            <span style="--rot:17deg"></span>
-            <span style="--rot:7deg"></span>
-            <span style="--rot:-10deg"></span>
-          </div>
-          <div class="crystal-inner">
-            <div class="crystal-topline">
-              <span class="crystal-kicker">Oracle Chamber</span>
-              <span class="crystal-arrow">↗</span>
-            </div>
-            <div class="crystal-core"><span class="crystal-light"></span></div>
-            <h2 class="crystal-title">セレフィアスのお告げの間</h2>
-            <p class="crystal-caption">
-              神秘の言葉が降りる啓示の間。
-              セレフィアスの気配に触れながら、深い導きと星界のメッセージを受け取るための聖域。
-            </p>
-            <div class="crystal-meta">
-              <span class="crystal-chip">神託</span>
-              <span class="crystal-chip">詩的導き</span>
-              <span class="crystal-chip">聖域</span>
-            </div>
-            <div class="crystal-footer">
-              <span class="crystal-enter">啓示の間へ進む</span>
-              <span class="crystal-status">SACRED ACCESS</span>
-            </div>
-          </div>
+        <a class="sm-gate" href="links.html" data-key="time" data-name="時間記録殿" data-caption="最新話と、これまでの歩みが刻まれる場所。" data-btn="記録を辿る" style="--c:#ffbd78;--x:78%;--y:65%">
+          <span class="sm-crystal" aria-hidden="true"><i></i><b class="sm-art"></b></span>
+          <span class="sm-gate-name">時間記録殿</span>
         </a>
-
-        <!-- Discord -->
-        <a class="crystal-gate gate-discord" href="starting-town.html" aria-label="Discord『始まりの町』へ移動">
-          <div class="crystal-aura">
-            <div class="crystal-ring"></div>
-            <div class="crystal-ring-2"></div>
-          </div>
-          <div class="crystal-shards" aria-hidden="true">
-            <span style="--rot:-12deg"></span>
-            <span style="--rot:12deg"></span>
-            <span style="--rot:10deg"></span>
-            <span style="--rot:-6deg"></span>
-          </div>
-          <div class="crystal-inner">
-            <div class="crystal-topline">
-              <span class="crystal-kicker">Community Town</span>
-              <span class="crystal-arrow">↗</span>
-            </div>
-            <div class="crystal-core"><span class="crystal-light"></span></div>
-            <h2 class="crystal-title">Discord「始まりの町」</h2>
-            <p class="crystal-caption">
-              仲間たちが集う最初の拠点。
-              交流、参加、共鳴の火種が灯る、ファンと旅の仲間を結ぶためのコミュニティゲート。
-            </p>
-            <div class="crystal-meta">
-              <span class="crystal-chip">交流</span>
-              <span class="crystal-chip">コミュニティ</span>
-              <span class="crystal-chip">参加導線</span>
-            </div>
-            <div class="crystal-footer">
-              <span class="crystal-enter">仲間の町へ入る</span>
-              <span class="crystal-status">JOIN THE TOWN</span>
-            </div>
-          </div>
+        <a class="sm-gate is-deep" href="serephias-chamber.html" data-key="oracle" data-name="セレフィアスのお告げの間" data-caption="今のあなたへ、セレフィアスからひとつの言葉を。" data-btn="お告げを受ける" style="--c:#d6a6ff;--x:20%;--y:92%">
+          <span class="sm-crystal" aria-hidden="true"><i></i><b class="sm-art"></b></span>
+          <span class="sm-gate-name">セレフィアスの<br>お告げの間</span>
         </a>
-
-        <!-- 時間記録殿 -->
-        <a class="crystal-gate gate-time" href="links.html" aria-label="時間記録殿へ移動">
-          <div class="crystal-aura">
-            <div class="crystal-ring"></div>
-            <div class="crystal-ring-2"></div>
-          </div>
-          <div class="crystal-shards" aria-hidden="true">
-            <span style="--rot:-14deg"></span>
-            <span style="--rot:14deg"></span>
-            <span style="--rot:8deg"></span>
-            <span style="--rot:-8deg"></span>
-          </div>
-          <div class="crystal-inner">
-            <div class="crystal-topline">
-              <span class="crystal-kicker">Chronicle Hall</span>
-              <span class="crystal-arrow">↗</span>
-            </div>
-            <div class="crystal-core"><span class="crystal-light"></span></div>
-            <h2 class="crystal-title">時間記録殿</h2>
-            <p class="crystal-caption">
-              更新導線や各種記録を辿るための回廊。
-              星界の流れ、足跡、つながりを時の線として見渡せるログの神殿。
-            </p>
-            <div class="crystal-meta">
-              <span class="crystal-chip">リンク集</span>
-              <span class="crystal-chip">記録</span>
-              <span class="crystal-chip">時系列導線</span>
-            </div>
-            <div class="crystal-footer">
-              <span class="crystal-enter">記録の回廊を辿る</span>
-              <span class="crystal-status">TIMELINE ACCESS</span>
-            </div>
-          </div>
+        <a class="sm-gate is-deep" href="cosmic-resonance-tunnel.html" data-key="core" data-name="星命核" data-caption="TAROT BREAKERの根底に流れる、詩韻の思想。" data-btn="想いの原点へ" style="--c:#f0dca0;--x:50%;--y:92%">
+          <span class="sm-crystal" aria-hidden="true"><i></i><b class="sm-art"></b></span>
+          <span class="sm-gate-name">星命核</span>
         </a>
-
-        <!-- Star Archive -->
-        <a class="crystal-gate gate-archive" href="serephias-global.html" aria-label="Star Archiveへ移動">
-          <div class="crystal-aura">
-            <div class="crystal-ring"></div>
-            <div class="crystal-ring-2"></div>
-          </div>
-          <div class="crystal-shards" aria-hidden="true">
-            <span style="--rot:-13deg"></span>
-            <span style="--rot:15deg"></span>
-            <span style="--rot:9deg"></span>
-            <span style="--rot:-7deg"></span>
-          </div>
-          <div class="crystal-inner">
-            <div class="crystal-topline">
-              <span class="crystal-kicker">Archive Vault</span>
-              <span class="crystal-arrow">↗</span>
-            </div>
-            <div class="crystal-core"><span class="crystal-light"></span></div>
-            <h2 class="crystal-title">Star Archive</h2>
-            <p class="crystal-caption">
-              星の記録と残響を保存する保管庫。
-              過去の光、断片化した記憶、世界の余韻を静かに収蔵するアーカイブ領域。
-            </p>
-            <div class="crystal-meta">
-              <span class="crystal-chip">保管庫</span>
-              <span class="crystal-chip">星の記録</span>
-              <span class="crystal-chip">静謐領域</span>
-            </div>
-            <div class="crystal-footer">
-              <span class="crystal-enter">保管された星々へ</span>
-              <span class="crystal-status">ARCHIVE OPEN</span>
-            </div>
-          </div>
+        <a class="sm-gate is-deep" href="library.html" data-key="library" data-name="星命の記憶図書館" data-caption="声にならなかった想いと、誰にも届かなかった祈りが静かに並ぶ場所。" data-btn="記憶をひらく" style="--c:#9fc7ff;--x:80%;--y:92%">
+          <span class="sm-crystal" aria-hidden="true"><i></i><b class="sm-art"></b></span>
+          <span class="sm-gate-name">星命の<br>記憶図書館</span>
         </a>
-      </section>
-    </div>
+      <button type="button" class="sm-seal" id="smSeal">奥の門をひらく</button>
+    </section>
+    <p class="sm-reset-wrap"><button type="button" class="sm-reset" id="smReset" hidden>星座を描きなおす</button></p>
 
-    <p class="section-note">
-      光の強い結晶は“入口”、深く脈打つ結晶は“深層”を示しています。<br />
-      初めてなら「TAROT BREAKER 公式」から。世界の核心へ進むなら「星命核」へ。
-    </p>
+    <dialog class="sm-confirm" id="smConfirm" aria-labelledby="smConfirmTitle">
+      <p class="sm-confirm-title" id="smConfirmTitle">星座を描きなおしますか？</p>
+      <p class="sm-confirm-text">今までつないだ星の記録が消え、奥の門も閉じます。</p>
+      <div class="sm-confirm-acts">
+        <button type="button" class="sm-keep" id="smKeep">今の星座を残す</button>
+        <button type="button" class="sm-redo" id="smRedo">描きなおす</button>
+      </div>
+    </dialog>
+
+    <section class="sm-sheet" id="smSheet" aria-labelledby="smGateName" hidden>
+      <h2 class="sm-vh" id="smGateName" tabindex="-1"></h2>
+      <div class="sm-win">
+        <span class="sm-face" aria-hidden="true"><img src="img/star-memory/pon-ring-close.webp" alt="" width="168" height="168" /><img class="sm-open" src="img/star-memory/pon-ring-open.webp" alt="" width="168" height="168" /></span>
+        <p class="sm-spk">しおぽん</p>
+        <p class="sm-say" id="smSay" aria-live="polite"></p>
+        <div class="sm-acts">
+          <a class="sm-go" id="smGo" href="#">この門へ行く</a>
+          <button type="button" class="sm-other" id="smOther">ほかを見る</button>
+        </div>
+        <div class="sm-acts sm-invite">
+          <button type="button" class="sm-other" id="smTalk">みんなと話す</button>
+        </div>
+        <button type="button" class="sm-close" id="smClose" aria-label="閉じる">×</button>
+      </div>
+    </section>
     <p style="margin:12px 0 0;text-align:center"><a href="/lumiere-gate.html" style="display:inline-flex;align-items:center;min-height:44px;padding:0 18px;color:rgba(255,255,255,.85);font-size:13px;letter-spacing:.08em">← リュミエールの間へ戻る</a></p>
   </main>
 
-  <div id="shiopon-root"></div>
 
   <script>
     function createStars(count = 90) {
@@ -1323,27 +1312,427 @@
     window.addEventListener("pageshow", resetGateTransition);
 
     document.addEventListener("DOMContentLoaded", () => {
-      createStars(92);
-      createDust(60);
+      /* スマホでは、常に動く背景の星と塵を減らして負荷を下げる */
+      const small = window.innerWidth < 760;
+      createStars(small ? 40 : 92);
+      createDust(small ? 20 : 60);
       createOrbs();
       setupGates();
     });
   </script>
 
-  <script>
-    window.ShioponGates = [
-      { id: "star-soul", name: "星命核", url: "/star-soul-core.html" },
-      { id: "library", name: "記憶の図書館", url: "/library.html" }
-    ];
 
-    window.ShioponConfig = {
-      mode: "normal",
-      size: "normal"
-    };
+  <script>
+    /* ===== 星図：水晶を押すと、しおぽんが案内する ===== */
+    document.documentElement.classList.remove("no-js");
+    (() => {
+      /* しおぽんの一言（行き先ごと） */
+      const SAY = {
+        official: "あっ、シオンさまだ！\nあの夜の配信から、ぜーんぶ始まったの。\nきみも、ちょっとのぞいてみる？",
+        campus:   "シオンさま、大学では何してるのかなぁ？\nこっそり見に行こっ！\n……しーっ、内緒だよ？",
+        aru:      "あっ、ディコだ！\nリズムに合わせて遊ぶんだよ！\nしおぽん、今度こそ負けないのっ！",
+        discord:  "みんなが集まる町なの！\n初めて来たはずなのに、なんだか「ただいま」って言いたくなるんだよね。",
+        time:     "あっ、また新しいお話が増えてる！\nシオンさま、ちゃんと寝てるのかなぁ……。",
+        oracle:   "……しーっ。\n今、きみのことを呼んだ気がするの。\nどんな言葉が届くのかな……。",
+        core:     "……どくん。\nねぇ、きみにも聞こえる？\nこの世界が生まれたときの、最初の音。",
+        library:  "言えなかった言葉ってね、消えちゃうわけじゃないんだよ。\nここで、星になって眠ってるの。"
+      };
+      const SEAL_SAY  = "ふぇっ！？\nこんなところにも星が……。\nしおぽんも知らなかったの。";
+      /* 星座ができたとき（星座を見せてから、静かに話す） */
+      const SAY_THREE = "ねぇねぇ、見て！\nきみが選んだ星、つながってるよ！\nどんな星座になるのかなぁ？";
+      const SAY_ALL   = "……きれい。\n一緒だから見つけられたね。嬉しいぴょん";
+      const SAY_REDO  = "今度はどんな星座になるのかな？\n何度だって、一緒に描こうね！";
+      /* 来たとき（触れた水晶の数で変わる） */
+      const GREET = (n, all) =>
+        n === 0 ? "あれっ？\nきみも星の声が聞こえるの？"
+        : n >= all ? "おかえりなさい。\nえへへっ、また一緒にこの星座を見られたね。"
+        : n >= 3 ? "おかえり！\nほら、きみの星座、ちゃんと残ってるよ！"
+        : "あっ、おかえり！\n今日はどの星に会いに行く？";
+
+      const map = document.getElementById("smMap");
+      const sheet = document.getElementById("smSheet");
+      if (!map || !sheet) return;
+      const gates = [...map.querySelectorAll(".sm-gate")];
+      const byKey = (k) => gates.find((g) => g.dataset.key === k);
+      const isDeep = (g) => g.classList.contains("is-deep");
+      const KEYS = gates.map((g) => g.dataset.key);
+      const DEEP = gates.filter(isDeep).map((g) => g.dataset.key);
+      const say = document.getElementById("smSay");
+      const title = document.getElementById("smGateName");
+      const go = document.getElementById("smGo");
+      const closeBtn = document.getElementById("smClose");
+      const other = document.getElementById("smOther");
+      const win = sheet.querySelector(".sm-win");
+      const seal = document.getElementById("smSeal");
+      const resetBtn = document.getElementById("smReset");
+      const confirmDlg = document.getElementById("smConfirm");
+      const svg = document.getElementById("smLines");
+      const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+      gates.forEach((g) => {
+        g.style.setProperty("--art", `url(img/star-memory/${g.dataset.key}-s.webp)`);
+        /* 水晶を押したら必ず案内を出す：リンク先は案内の「行く」に移す（アプリ内ブラウザが直接開かないように） */
+        g.dataset.href = g.getAttribute("href");
+        g.removeAttribute("href");
+        g.setAttribute("role", "button");
+        g.tabIndex = 0;
+        g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); g.click(); } });
+      });
+
+      /* ---- 記録（AGENTS.md の例外）：触れた順番、奥の門の開閉、星座の台詞をいくつ伝えたか ---- */
+      const KEY = "sm_star_memory_v1";
+      const MILESTONES = [3, KEYS.length];
+      function load() {
+        let r = null;
+        try { r = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
+        const sealOpen = !!r && r.seal === true;
+        let order = [];
+        if (r && Array.isArray(r.order)) {
+          r.order.forEach((k) => {
+            if (typeof k !== "string" || !KEYS.includes(k) || order.includes(k)) return;
+            if (!sealOpen && DEEP.includes(k)) return;   // 閉じた門の記録は使わない
+            order.push(k);
+          });
+        }
+        let told = r && Number.isInteger(r.told) ? r.told : 0;
+        told = Math.max(0, Math.min(told, MILESTONES.filter((n) => order.length >= n).length));
+        return { order, seal: sealOpen, told };
+      }
+      let rec = load();
+      const save = () => { try { localStorage.setItem(KEY, JSON.stringify(rec)); } catch (e) {} };
+      /* まだ伝えていない星座の台詞 */
+      const owed = () => MILESTONES.filter((n, i) => rec.order.length >= n && i >= rec.told);
+
+      /* ---- 線 ---- */
+      const pos = (g) => [parseFloat(g.style.getPropertyValue("--x")), parseFloat(g.style.getPropertyValue("--y"))];
+      const mkLine = (a, b, cls) => {
+        const [x1, y1] = pos(a), [x2, y2] = pos(b);
+        const l = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        l.setAttribute("x1", x1); l.setAttribute("y1", y1); l.setAttribute("x2", x2); l.setAttribute("y2", y2);
+        if (cls) l.classList.add(cls);
+        svg.appendChild(l);
+        return l;
+      };
+      const start = byKey("official");
+      const coreGate = byKey("core");
+      const lines = {};
+      gates.forEach((g) => {
+        if (g === start) return;
+        const from = isDeep(g) && g !== coreGate ? coreGate : start;
+        lines[g.dataset.key] = [mkLine(from, g, isDeep(g) ? "deep" : "")];
+      });
+      function drawTrail() {
+        svg.querySelectorAll("line.trail").forEach((l) => l.remove());
+        gates.forEach((g) => g.classList.toggle("touched", rec.order.includes(g.dataset.key)));
+        for (let i = 1; i < rec.order.length; i++) {
+          const l = mkLine(byKey(rec.order[i - 1]), byKey(rec.order[i]), "trail");
+          l.setAttribute("pathLength", "1");
+          l.style.setProperty("--i", i - 1);
+        }
+        resetBtn.hidden = rec.order.length === 0 && !rec.seal;
+      }
+
+      /* ---- 案内パネル ---- */
+      let talkTimer = 0;
+      let celebTimer = 0;
+      let leaving = false;
+      let focusDeepOnClose = false;
+      function speak(text) {
+        say.textContent = text;
+        clearTimeout(talkTimer);
+        if (calm.matches) return;
+        sheet.classList.add("talking");
+        talkTimer = setTimeout(() => sheet.classList.remove("talking"), Math.min(2600, 600 + text.length * 70));
+      }
+      function openSheet() {
+        sheet.hidden = false;
+        sheet.classList.add("is-open");
+        document.body.classList.add("sm-sheet-open");
+      }
+      function clearSel() {
+        gates.forEach((h) => { h.classList.remove("sel"); h.style.transform = ""; });
+        map.classList.remove("has-sel");
+        svg.querySelectorAll("line.on").forEach((l) => l.classList.remove("on"));
+      }
+      /* 案内の下に隠れないよう、目印の要素を見える位置までスクロールする */
+      function keepVisible(el) {
+        requestAnimationFrame(() => {
+          const r = el.getBoundingClientRect();
+          const limit = window.innerHeight - sheet.offsetHeight - 12;
+          const b = calm.matches ? "auto" : "smooth";
+          if (r.top < 8 || r.height > limit - 8) window.scrollBy({ top: r.top - 8, behavior: b });
+          else if (r.bottom > limit) window.scrollBy({ top: r.bottom - limit, behavior: b });
+        });
+      }
+      /* 選んだ水晶を、ウインドウの上の空いたところの中央へ運んで大きく見せる
+         （位置は星図のレイアウトから計算するので、スクロールや画面の回転のたびに置き直せる） */
+      function centerGate(g) {
+        requestAnimationFrame(() => {
+          if (!g.classList.contains("sel")) return;
+          const m = map.getBoundingClientRect();
+          const [px, py] = pos(g);
+          const gx = m.left + m.width * px / 100, gy = m.top + m.height * py / 100;
+          const top = 12, bottom = win.getBoundingClientRect().top - 16;
+          const cx = window.innerWidth / 2, cy = top + (bottom - top) * 0.5;
+          const k = g === start ? 1.45 : 1.75;
+          const fit = Math.min(k, (bottom - top) / (g.offsetHeight * 1.05));
+          g.style.transform = `translate(calc(-50% + ${(cx - gx).toFixed(1)}px), calc(-50% + ${(cy - gy).toFixed(1)}px)) scale(${Math.max(1, fit).toFixed(3)})`;
+        });
+      }
+      let followTimer = 0;
+      function follow() {
+        const g = gates.find((h) => h.classList.contains("sel"));
+        if (!g || sheet.hidden) return;
+        g.style.transition = "none";
+        centerGate(g);
+        clearTimeout(followTimer);
+        followTimer = setTimeout(() => { g.style.transition = ""; }, 160);
+      }
+      window.addEventListener("scroll", follow, { passive: true });
+      window.addEventListener("resize", follow);
+      function select(g) {
+        clearTimeout(celebTimer);
+        focusDeepOnClose = false;
+        clearSel();
+        unshrink();
+        g.classList.add("sel");
+        map.classList.add("has-sel");
+        sheet.classList.remove("greet", "invite");
+        title.textContent = g.dataset.name || "";
+        go.href = g.dataset.href;
+        go.dataset.core = g === coreGate ? "1" : "";
+        go.textContent = g.dataset.btn || "この門へ行く";
+        openSheet();
+        if (!rec.order.includes(g.dataset.key)) { rec.order.push(g.dataset.key); save(); drawTrail(); }
+        speak(SAY[g.dataset.key] || "");
+        try { title.focus({ preventScroll: true }); } catch (e) {}
+        centerGate(g);
+      }
+      /* しおぽんが話すだけの案内（来たとき・奥の門・星座ができたとき） */
+      function greet(text, focus, invite) {
+        clearSel();
+        sheet.classList.add("greet");
+        sheet.classList.toggle("invite", !!invite && !!document.getElementById("svTalkBtn"));
+        title.textContent = "しおぽん";
+        openSheet();
+        speak(text);
+        if (focus) try { closeBtn.focus({ preventScroll: true }); } catch (e) {}
+      }
+      function unshrink() {
+        /* 縮小は一瞬で解く（戻る途中の大きさで水晶の位置を計算しないように） */
+        map.style.transition = "none";
+        map.style.transform = "";
+        map.style.removeProperty("--k");
+        map.classList.remove("celebrate", "all");
+        void map.offsetWidth;
+        requestAnimationFrame(() => { map.style.transition = ""; });
+      }
+      /* 星座の台詞：まだ伝えていないものを1つ伝える（3つ目と8つ目が同時なら、続けて） */
+      function celebrate() {
+        const due = owed();
+        if (!due.length) return false;
+        const all = due[0] === KEYS.length;
+        clearSel();
+        map.classList.remove("celebrate", "all");
+        void map.offsetWidth;
+        map.classList.add("celebrate");
+        if (all) map.classList.add("all");
+        /* まず星座だけを見せる（星図全体が画面に収まるように） */
+        map.style.transform = "";
+        const r = map.getBoundingClientRect();
+        const room = window.innerHeight - 190;
+        const k = Math.min(1, room / r.height);
+        if (k < 1) {
+          const kk = Math.max(k, 0.6);
+          map.style.transformOrigin = "50% 0";
+          map.style.transform = `scale(${kk.toFixed(3)})`;
+          map.style.setProperty("--k", kk.toFixed(3));   // 縮めても押せる幅は44pxのまま
+        }
+        window.scrollBy({ top: r.top - 8, behavior: calm.matches ? "auto" : "smooth" });
+        const wait = calm.matches ? 0 : (all ? 2200 : 1100);
+        clearTimeout(celebTimer);
+        celebTimer = setTimeout(() => {
+          if (!sheet.hidden || leaving || confirmDlg.open || skitOpen() || !owed().length) return;
+          rec.told += 1; save();
+          greet(all ? SAY_ALL : SAY_THREE, true);
+        }, wait);
+        setTimeout(() => map.classList.remove("celebrate", "all"), wait + 2600);
+        return true;
+      }
+      /* 星座の台詞は、ほかの画面（描きなおしの確認）が開いていないときだけ出し、出した時点で記録する */
+      function tryCelebrate() {
+        if (sheet.hidden && !leaving && !confirmDlg.open && !skitOpen() && owed().length) celebrate();
+      }
+      function closeSheet(back) {
+        if (sheet.hidden) return;
+        const wasGreet = sheet.classList.contains("greet");
+        const sel = gates.find((g) => g.classList.contains("sel"));
+        sheet.hidden = true;
+        sheet.classList.remove("is-open", "talking", "invite");
+        document.body.classList.remove("sm-sheet-open");
+        unshrink();
+        clearSel();
+        if (back) {
+          const target = focusDeepOnClose ? byKey(DEEP[0]) : sel;
+          if (target) try { target.focus({ preventScroll: true }); } catch (e) {}
+        }
+        focusDeepOnClose = false;
+        /* 星座ができていたら、閉じたあとに星図全体を見せて話す（星座の台詞どうしも続けて出す） */
+        if (owed().length) {
+          clearTimeout(celebTimer);
+          celebTimer = setTimeout(tryCelebrate, calm.matches || wasGreet ? 0 : 250);
+        }
+      }
+
+      gates.forEach((g) => g.addEventListener("click", (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        e.preventDefault();
+        if (leaving) return;
+        if (g.classList.contains("sel") && !sheet.hidden) return;
+        select(g);
+      }));
+      closeBtn.addEventListener("click", () => { if (!leaving) closeSheet(true); });
+      other.addEventListener("click", () => { if (!leaving) closeSheet(true); });
+      /* 「みんなと話す」：しおぽんの案内を閉じて、シオンたちのスキットを開く */
+      document.getElementById("smTalk").addEventListener("click", () => {
+        if (leaving) return;
+        closeSheet(false);
+        const talk = document.getElementById("svTalkBtn");
+        if (talk) talk.click();
+      });
+      /* ウインドウの外（星図の空いたところ・背景）を押したら閉じる */
+      document.addEventListener("click", (e) => {
+        if (sheet.hidden || leaving || confirmDlg.open || skitOpen()) return;
+        if (e.target.closest(".sm-win, .sm-gate, #smSeal, #smReset, .sm-confirm, #sv-skit, .sv-overlay, a, button")) return;
+        /* 大きくした水晶の上を押したときは、閉じない */
+        const sel = gates.find((g) => g.classList.contains("sel"));
+        if (sel) { const r = sel.getBoundingClientRect(); if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) return; }
+        closeSheet(false);
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !sheet.hidden && !confirmDlg.open && !leaving && !skitOpen()) { e.preventDefault(); closeSheet(true); }
+      });
+
+      /* ---- 行く：押した時点で行き先を決める ---- */
+      go.addEventListener("click", (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        e.preventDefault();
+        if (leaving) return;
+        const dest = go.href;
+        const core = go.dataset.core === "1";
+        clearTimeout(celebTimer);
+        if (calm.matches) { location.assign(dest); return; }
+        leaving = true;
+        document.body.classList.add(core ? "core-transition-active" : "page-fade-out");
+        setTimeout(() => location.assign(dest), core ? 1700 : 860);
+      });
+      window.addEventListener("pageshow", () => { leaving = false; document.body.classList.remove("page-fade-out", "core-transition-active"); });
+
+      /* ---- 奥の門 ---- */
+      function setDeep(open) {
+        map.classList.toggle("open", open);
+        gates.filter(isDeep).forEach((g) => {
+          if (open) { g.tabIndex = 0; g.removeAttribute("aria-hidden"); g.inert = false; }
+          else { g.tabIndex = -1; g.setAttribute("aria-hidden", "true"); g.inert = true; }
+        });
+        if (open) { seal.setAttribute("aria-hidden", "true"); seal.tabIndex = -1; seal.inert = true; }
+        else { seal.removeAttribute("aria-hidden"); seal.tabIndex = 0; seal.inert = false; }
+      }
+      seal.addEventListener("click", () => {
+        if (leaving) return;
+        rec.seal = true; save();
+        setDeep(true);
+        drawTrail();
+        clearTimeout(celebTimer);
+        sheet.hidden = true;
+        greet(SEAL_SAY, true);
+        focusDeepOnClose = true;
+        keepVisible(coreGate || map);
+      });
+
+      /* ---- 星座を描きなおす（確認してから） ---- */
+      resetBtn.addEventListener("click", () => {
+        if (typeof confirmDlg.showModal === "function") confirmDlg.showModal();
+        else if (window.confirm("星座を描きなおしますか？\n今までつないだ星の記録が消え、奥の門も閉じます。")) redo();
+      });
+      document.getElementById("smKeep").addEventListener("click", () => confirmDlg.close());
+      /* 確認を閉じたら（残す・Esc）、待っていた星座の台詞を出す */
+      confirmDlg.addEventListener("close", () => { clearTimeout(celebTimer); celebTimer = setTimeout(tryCelebrate, 0); });
+      document.getElementById("smRedo").addEventListener("click", () => { confirmDlg.close(); redo(); });
+      function redo() {
+        clearTimeout(celebTimer);
+        rec = { order: [], seal: false, told: 0 };
+        try { localStorage.removeItem(KEY); } catch (e) {}
+        sheet.hidden = true;
+        sheet.classList.remove("is-open", "talking");
+        document.body.classList.remove("sm-sheet-open");
+        unshrink();
+        clearSel();
+        focusDeepOnClose = false;
+        setDeep(false);
+        drawTrail();
+        greet(SAY_REDO, false);
+        try { seal.focus({ preventScroll: true }); } catch (e) {}
+      }
+
+      /* ---- シオンたちのスキット：開いている間は、星図を止める ---- */
+      function skitOpen() {
+        const o = document.querySelector(".sv-overlay");
+        return !!o && o.getAttribute("aria-hidden") === "false";
+      }
+      const mainEl = document.querySelector(".memory-main");
+      let wasSkit = false;
+      function onSkitChange() {
+        const open = skitOpen();
+        if (open === wasSkit) return;
+        wasSkit = open;
+        if (mainEl) mainEl.inert = open;   // 背後の星図・リンクへフォーカスや操作が行かないように
+        const entry = document.getElementById("svTalkBtn");
+        if (entry) entry.inert = open;      // 右上の入口にも、スキットの中からフォーカスが抜けないように
+        if (open) { clearTimeout(celebTimer); unshrink(); return; }
+        /* 閉じたら、フォーカスを右上の入口へ戻し、待っていた星座の台詞を出す */
+        setTimeout(() => {
+          const talk = document.getElementById("svTalkBtn");
+          if (talk && (document.activeElement === document.body || !document.activeElement)) try { talk.focus({ preventScroll: true }); } catch (e) {}
+        }, 80);
+        clearTimeout(celebTimer);
+        celebTimer = setTimeout(tryCelebrate, 0);
+      }
+      /* スキットが開いている間は、Tab／Shift+Tab のフォーカスをスキットの中で一周させる */
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Tab" || !skitOpen()) return;
+        const panel = document.querySelector(".sv-overlay-panel");
+        if (!panel) return;
+        const f = [...panel.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+          .filter((el) => !el.disabled && el.offsetParent !== null);
+        const i = f.indexOf(document.activeElement);
+        if (!f.length) { e.preventDefault(); e.stopPropagation(); panel.focus(); return; }
+        if (e.shiftKey ? i <= 0 : (i === -1 || i === f.length - 1)) {
+          e.preventDefault(); e.stopPropagation();
+          (e.shiftKey ? f[f.length - 1] : f[0]).focus();
+        }
+      }, true);
+      const skitWatch = new MutationObserver(onSkitChange);
+      skitWatch.observe(document.body, { subtree: true, attributes: true, attributeFilter: ["aria-hidden"], childList: true });
+
+      /* ---- 来たとき ---- */
+      setDeep(rec.seal);
+      drawTrail();
+      save();   // 読み込みで整えた記録を書き戻す
+      /* しおぽんのひとこと。伝えそびれた星座の台詞があれば、そちらを先に */
+      function arrive() {
+        if (!sheet.hidden || leaving || skitOpen()) return;
+        if (!celebrate()) greet(GREET(rec.order.length, KEYS.length), false, true);
+      }
+      const startArrive = () => setTimeout(arrive, calm.matches ? 0 : 500);
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startArrive);
+      else startArrive();
+      /* 戻るボタンで戻ってきたときも、閉じていればひとこと */
+      window.addEventListener("pageshow", (e) => { if (e.persisted) setTimeout(arrive, 300); });
+    })();
   </script>
 
   <button id="svTalkBtn" class="sv-talk__btn" type="button" aria-label="みんなと話す">
-    <img class="sv-talk__img" src="/assets/skit/family.png" alt="" />
+    <img class="sv-talk__img" src="img/star-memory/family-s.webp" alt="" width="156" height="156" />
   </button>
 
   <script src="/js/shiopon-skit-loader.js"></script>
