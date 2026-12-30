@@ -59,12 +59,26 @@ h1{margin:6px 0 0;font-size:clamp(26px,7.4vw,36px);font-weight:700;letter-spacin
 .btn.solid{background:#F5F2EB;border-color:#F5F2EB;color:#1B1C4A;font-weight:700}
 
 /* 札を見て選ぶ */
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 8px;margin:18px 0 0}
-.gcard{display:flex;flex-direction:column;align-items:center;gap:4px;padding:0;border:0;background:none;text-align:center}
-.gcard .tcard{position:relative;display:block;width:100%;aspect-ratio:2/3;border-radius:6px;box-shadow:0 0 0 1px rgba(233,199,122,.55),0 6px 12px rgba(0,0,0,.4);transition:transform .2s}
-.gcard:hover .tcard{transform:translateY(-3px)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 10px;margin:20px 0 0}
+@media (min-width:600px){.grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.gcard{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:0;border:0;background:none;text-align:center;min-width:0}
+.gcard .print{border-radius:8px;box-shadow:0 0 0 1px #d2ac69,0 7px 16px rgba(2,3,24,.55);transition:transform .2s,box-shadow .2s}
+@media (hover:hover){.gcard:hover .print{transform:translateY(-4px);box-shadow:0 0 0 1px #ffdf94,0 6px 20px rgba(203,181,255,.32)}}
 .gcard .cnt{font-size:11px;letter-spacing:.06em;color:#B9B2FF;line-height:1.2}
-@media (min-width:560px){.grid{grid-template-columns:repeat(6,1fr)}}
+
+/* タロットカードの形（上に番号の札、下に名前の帯。絵は隠さない） */
+.print{display:grid;grid-template-rows:minmax(0,1fr) auto;position:relative;overflow:hidden;text-align:center;color:#ffedc9;background:#0d0f29;isolation:isolate}
+.print::after{content:"";position:absolute;inset:3px;pointer-events:none;border-radius:5px;border:1px solid rgba(237,202,131,.36)}
+.print img{display:block;width:100%;height:auto;aspect-ratio:2/3;object-fit:cover}
+.arc-number{position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:1;font:600 12px/1.25 Georgia,"Times New Roman",serif;letter-spacing:.07em;color:#ffe3a6;
+  min-width:34%;padding:1px 6px 2px;border-radius:0 0 9px 9px;border:1px solid #e1c18a;border-top:0;background:linear-gradient(#211c42,#0d0e24);box-shadow:0 2px 5px rgba(6,5,36,.52)}
+.arc-title{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:46px;padding:4px 4px 6px;border-top:1px solid #d7b575;
+  background:radial-gradient(ellipse at 50% 0%,#312753,#0c102c 85%)}
+.arc-title::before{content:"";position:absolute;top:-4px;left:50%;width:6px;height:6px;background:#fddd9b;border:1px solid #382541;transform:translateX(-50%) rotate(45deg);box-shadow:0 0 6px rgba(255,219,134,.53)}
+.arc-ja{font-family:"Shippori Mincho","Hiragino Mincho ProN",serif;font-size:14px;line-height:1.4;font-weight:700;letter-spacing:.04em;white-space:nowrap}
+.arc-en{font:10px/1.35 Georgia,"Times New Roman",serif;text-transform:uppercase;letter-spacing:.06em;color:#f6d395;white-space:nowrap}
+.arc-en.long{font-size:8.5px;letter-spacing:0}
+@media (max-width:340px){.arc-ja{font-size:12.5px}.arc-en{font-size:8.5px}.arc-en.long{font-size:7.5px}}
 
 /* 目次 */
 .toc{margin:44px auto 0;padding-top:20px;border-top:1px solid rgba(185,178,255,.18)}
@@ -91,12 +105,21 @@ details[open] summary::after{transform:rotate(-135deg)}
 .reveal[hidden]{display:none}
 .reveal.on{opacity:1}
 .rv-close{position:absolute;top:calc(8px + env(safe-area-inset-top));right:8px;width:44px;height:44px;border:0;background:none;font-size:22px;color:#E8E2FF}
-.c3d{position:relative;width:min(56vw,240px);aspect-ratio:2/3;margin-top:22px;perspective:1200px;flex:none}
+.c3d{position:relative;width:clamp(170px,min(60vw,34vh),250px);aspect-ratio:5/9;margin-top:22px;perspective:1200px;flex:none}
 .c3d-in{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.3,.7,.2,1)}
 .c3d-in.flip{transform:rotateY(180deg)}
 .face{position:absolute;inset:0;border-radius:12px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;
   box-shadow:0 0 0 1.5px #E9C77A,0 18px 40px rgba(0,0,0,.6)}
-.face img{width:100%;height:100%;object-fit:cover;display:block}
+.face.back img{width:100%;height:100%;object-fit:cover;display:block}
+.front .print{height:100%;grid-template-rows:minmax(0,1fr) auto;border-radius:inherit}
+.front .print img{height:100%;aspect-ratio:auto}
+.front .print::after{inset:5px;border-radius:8px}
+.front .arc-number{font-size:17px;padding:2px 10px 4px;border-radius:0 0 14px 14px}
+.front .arc-title{min-height:0;padding:8px 6px 10px}
+.front .arc-title::before{width:9px;height:9px;top:-6px}
+.front .arc-ja{font-size:clamp(19px,min(6vw,3.6vh),25px);line-height:1.35;letter-spacing:.08em}
+.front .arc-en{font-size:clamp(11px,min(3vw,1.8vh),13px);letter-spacing:.14em}
+.front .arc-en.long{letter-spacing:.05em}
 .face.back{transform:rotateY(180deg)}
 .c3d.glow .face.front{box-shadow:0 0 0 1.5px #FFE3A3,0 0 40px rgba(255,214,140,.55),0 18px 40px rgba(0,0,0,.6)}
 .rv-info{width:min(100%,480px);text-align:center;opacity:0;transform:translateY(10px);transition:opacity .5s,transform .5s}
@@ -110,21 +133,6 @@ details[open] summary::after{transform:rotate(-135deg)}
 .rv-eps .go{flex:none;font-size:20px;color:#E9C77A}
 .rv-acts{display:flex;justify-content:center;gap:10px;margin:20px 0 0}
 
-/* カードの枠（番号と名前の帯をカードの中に入れる） */
-.tcard{container-type:inline-size;overflow:hidden}
-.tcard img{width:100%;height:100%;object-fit:cover;display:block}
-.tframe{position:absolute;inset:0;pointer-events:none}
-.tframe::before{content:"";position:absolute;inset:4.5%;border:1px solid rgba(255,227,163,.7);border-radius:4px}
-.tnum{position:absolute;top:0;left:0;right:0;padding:6% 0 14%;text-align:center;font-family:Georgia,serif;font-size:13px;font-size:7.5cqw;letter-spacing:.22em;color:#FFE9B8;
-  text-shadow:0 0 6px rgba(0,0,0,.8);background:linear-gradient(rgba(8,6,24,.88),rgba(8,6,24,0))}
-.tname{position:absolute;left:0;right:0;bottom:0;padding:18% 4% 7%;text-align:center;background:linear-gradient(rgba(8,6,24,0),rgba(8,6,24,.92) 48%)}
-.tname b{display:block;font-family:"Shippori Mincho","Hiragino Mincho ProN",serif;font-weight:700;font-size:18px;font-size:10cqw;line-height:1.25;letter-spacing:.14em;color:#FFF3D6;text-shadow:0 0 10px rgba(255,214,140,.5)}
-.tname small{display:block;margin-top:2%;font-family:Georgia,serif;font-size:9px;font-size:4.6cqw;letter-spacing:.16em;color:#E9C77A}
-.tname b.long{font-size:8.4cqw;letter-spacing:.06em}
-.gcard .tname small{display:none}
-.gcard .tnum{font-size:9cqw}
-.gcard .tname b{font-size:12.5cqw;letter-spacing:.08em}
-.gcard .tname b.long{font-size:10cqw;letter-spacing:0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){
   .fcard,.c3d-in,.rv-info,.reveal{transition:none!important}
@@ -181,7 +189,7 @@ details[open] summary::after{transform:rotate(-135deg)}
   <button class="rv-close" id="rvClose" type="button" aria-label="閉じる">×</button>
   <div class="c3d" id="c3d">
     <div class="c3d-in" id="c3dIn">
-      <div class="face front tcard"><img id="rvImg" alt=""><div class="tframe" aria-hidden="true"><span class="tnum" id="rvNum"></span><span class="tname"><b id="rvJa"></b><small id="rvEn"></small></span></div></div>
+      <div class="face front"><span class="print" aria-hidden="true"><img id="rvImg" alt=""><span class="arc-number" id="rvNum"></span><span class="arc-title"><span class="arc-ja" id="rvJa"></span><span class="arc-en" id="rvEn"></span></span></span></div>
       <div class="face back"><img src="../img/card-index/back.webp" alt=""></div>
     </div>
   </div>
@@ -278,11 +286,13 @@ details[open] summary::after{transform:rotate(-135deg)}
     CARDS.forEach(function (c) {
       var b = el("button", "gcard"); b.type = "button";
       b.setAttribute("aria-label", c.ja + "（" + c.eps.length + "話）");
-      var face = el("span", "tcard");
+      var face = el("span", "print");
       var im = el("img"); im.src = "../img/card-index/" + c.key + "-s.webp"; im.alt = ""; im.loading = "lazy"; im.decoding = "async";
-      var fr = el("span", "tframe"), nm = el("span", "tname"), ja = el("b", c.ja.length >= 5 ? "long" : null, c.ja);
-      fr.appendChild(el("span", "tnum", c.num)); nm.appendChild(ja); nm.appendChild(el("small", null, c.en.toUpperCase())); fr.appendChild(nm);
-      face.appendChild(im); face.appendChild(fr); b.appendChild(face);
+      im.width = 240; im.height = 360;
+      var tt = el("span", "arc-title");
+      tt.appendChild(el("span", "arc-ja", c.ja));
+      tt.appendChild(el("span", "arc-en" + (c.en.length >= 14 ? " long" : ""), c.en));
+      face.appendChild(im); face.appendChild(el("span", "arc-number", c.num)); face.appendChild(tt); b.appendChild(face);
       b.appendChild(el("span", "cnt", c.eps.length + "話"));
       b.addEventListener("click", function () { openReveal(c, b, false); });
       g.appendChild(b);
@@ -426,8 +436,8 @@ details[open] summary::after{transform:rotate(-135deg)}
     pickedNode = flip ? fromEl : null;
     $("rvNum").textContent = c.num;
     $("rvName").textContent = c.ja + "（" + c.en + "）";
-    $("rvJa").textContent = c.ja; $("rvJa").classList.toggle("long", c.ja.length >= 5);
-    $("rvEn").textContent = c.en.toUpperCase();
+    $("rvJa").textContent = c.ja;
+    $("rvEn").textContent = c.en; $("rvEn").classList.toggle("long", c.en.length >= 14);
     $("rvLead").textContent = "この札が鍵になる物語（" + c.eps.length + "話）";
     var ul = $("rvEps"); ul.textContent = "";
     c.eps.forEach(function (n) {
