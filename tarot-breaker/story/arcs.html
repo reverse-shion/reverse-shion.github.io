@@ -4,164 +4,178 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>カードで読むタロブレ | TAROT BREAKER</title>
-<meta name="description" content="小説『TAROT BREAKER』の各話には、鍵になるタロットカードが1枚ずつあります。カードを1枚引いて、その札の物語へ。">
+<meta name="description" content="小説『TAROT BREAKER』のどの話にも、鍵になるタロットカードが1枚あります。カードを1枚引いて、その札の物語へ。">
 <link rel="canonical" href="https://reverse-shion.github.io/tarot-breaker/story/arcs.html">
 <meta property="og:title" content="カードで読むタロブレ | TAROT BREAKER">
 <meta property="og:image" content="https://reverse-shion.github.io/tarot-breaker/img/card-index/moon.webp">
+<meta name="theme-color" content="#12142b">
 <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&amp;family=Noto+Sans+JP:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&amp;family=Shippori+Mincho:wght@500;700&amp;family=Noto+Sans+JP:wght@400;500&amp;display=swap" rel="stylesheet">
 <style>
+/* 色：藍の卓布と、カードの裏と同じ金の細線 */
+:root{
+  --ink:#12142b;      /* 卓布 */
+  --ink-2:#1b1a3a;    /* 一段明るい面 */
+  --gilt:#c9a45c;     /* 金 */
+  --gilt-hi:#ead7a4;  /* 明るい金 */
+  --paper:#ede6d6;    /* 本文 */
+  --mist:#9a95bd;     /* 補足 */
+  --mincho:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --roman:"Cormorant Garamond","Times New Roman",serif;
+}
 *{box-sizing:border-box}
-html{background:#0a0f2c;color:#F5F2EB;-webkit-text-size-adjust:100%}
-body{margin:0;font-family:"Noto Sans JP",-apple-system,"Hiragino Sans",sans-serif;font-size:15px;line-height:1.7;
-  background:radial-gradient(120% 60% at 50% 0%,#2a2366 0%,#0a0f2c 60%) no-repeat,#0a0f2c;min-height:100vh}
+html{background:var(--ink);color:var(--paper);-webkit-text-size-adjust:100%}
+body{margin:0;font-family:"Noto Sans JP",-apple-system,"Hiragino Sans",sans-serif;font-size:15px;line-height:1.75;background:var(--ink);min-height:100vh}
 a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;cursor:pointer}
-:focus-visible{outline:2px solid #E9C77A;outline-offset:3px}
-.mincho{font-family:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif}
-.wrap{width:min(92%,640px);margin:0 auto}
+:focus-visible{outline:2px solid var(--gilt-hi);outline-offset:3px}
+.wrap{width:min(100% - 40px,600px);margin:0 auto}
 
 /* ヘッダー */
-.top{display:flex;align-items:center;justify-content:space-between;width:min(92%,640px);margin:0 auto;height:56px}
-.top a{display:inline-flex;align-items:center;min-height:44px;font-size:13px;letter-spacing:.08em;color:#E8E2FF}
-.top span{font-family:Georgia,serif;font-size:12px;letter-spacing:.2em;color:#E9C77A}
+.top{width:min(100% - 40px,600px);margin:0 auto;padding-top:calc(6px + env(safe-area-inset-top))}
+.top a{display:inline-flex;align-items:center;min-height:44px;font-size:13px;color:var(--mist)}
+.top a:hover{color:var(--paper)}
 
-/* 導入 */
-.intro{text-align:center;padding:8px 0 4px}
-.eyebrow{margin:0;font-size:11px;letter-spacing:.32em;color:#B9B2FF}
-h1{margin:6px 0 0;font-size:clamp(26px,7.4vw,36px);font-weight:700;letter-spacing:.06em;color:#FFF3D6;text-shadow:0 0 18px rgba(255,214,140,.35)}
-.lead{margin:10px 0 0;font-size:14px;line-height:1.9;color:#D8D3F2}
+/* 題 */
+.intro{padding:18px 0 0}
+h1{margin:0;font-family:var(--mincho);font-weight:700;font-size:clamp(34px,10.4vw,48px);line-height:1.18;letter-spacing:.02em;color:var(--paper)}
+h1 span{display:block}
+.lead{margin:16px 0 0;max-width:24em;font-size:14px;line-height:1.9;color:var(--mist)}
 
-/* 切り替え */
-.modes{display:flex;gap:6px;justify-content:center;margin:18px auto 0;padding:4px;border-radius:999px;background:rgba(255,255,255,.06);width:max-content;max-width:100%}
-.modes button{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:none;font-size:14px;letter-spacing:.04em;color:#CFC9EE}
-.modes button[aria-selected="true"]{background:#F5F2EB;color:#1B1C4A;font-weight:700}
-
-/* 扇 */
-.stage{position:relative;margin:10px auto 0;width:100%;max-width:560px;user-select:none;-webkit-user-select:none}
+/* 卓：扇の後ろに、カードの裏と同じ図形を細線で引く */
+.table{position:relative;margin:22px -20px 0;padding:34px 20px 6px;overflow:hidden}
+.mat{position:absolute;left:50%;top:50%;width:min(128vw,640px);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;opacity:.5}
+.stage{position:relative;width:100%;max-width:560px;margin:0 auto;user-select:none;-webkit-user-select:none}
 .fan{position:relative;width:100%;height:var(--fh,240px);touch-action:pan-y;outline:none}
-.fan:focus-visible{outline:2px solid #E9C77A;outline-offset:4px;border-radius:16px}
+.fan:focus-visible{outline:1px solid var(--gilt);outline-offset:6px}
 .fcard{position:absolute;left:50%;top:var(--ft,40px);width:var(--cw,70px);height:var(--ch,105px);margin-left:calc(var(--cw,70px) / -2);
-  transform-origin:50% var(--fr,360px);border-radius:7px;
+  transform-origin:50% var(--fr,360px);border-radius:5px;
   background:#120d2c url(../img/card-index/back-s.webp) center/cover no-repeat;
-  box-shadow:0 6px 14px rgba(0,0,0,.45),0 0 0 1px rgba(233,199,122,.55);
+  box-shadow:-2px 4px 10px rgba(0,0,0,.45);
   transform:rotate(var(--a,0deg)) translateY(var(--ly,0px));
   transition:transform .28s cubic-bezier(.2,.7,.2,1),box-shadow .2s,opacity .3s;pointer-events:none}
-.fcard.hot{--ly:-20px;box-shadow:0 10px 22px rgba(0,0,0,.5),0 0 0 1.5px #FFE3A3,0 0 22px rgba(255,214,140,.65)}
+.fcard.hot{--ly:-22px;box-shadow:0 12px 24px rgba(0,0,0,.55),0 0 0 1px var(--gilt-hi)}
 .fcard.gone{opacity:0}
 .fan.gather .fcard{--a:0deg!important;transition:transform .32s ease-in}
-.hint{margin:4px 0 0;text-align:center;font-size:13px;color:#BFB8E6}
-.acts{display:flex;justify-content:center;gap:10px;margin:14px 0 0}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 20px;border-radius:999px;
-  border:1px solid rgba(233,199,122,.6);background:rgba(255,255,255,.04);font-size:14px;letter-spacing:.05em;color:#FFF3D6}
-.btn.solid{background:#F5F2EB;border-color:#F5F2EB;color:#1B1C4A;font-weight:700}
+.hint{position:relative;margin:2px 0 0;text-align:center;font-size:13px;color:var(--mist)}
 
-/* 札を見て選ぶ */
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 10px;margin:20px 0 0}
+/* 操作 */
+.acts{position:relative;display:flex;justify-content:center;align-items:center;gap:10px;margin:18px 0 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:3px;border:1px solid var(--gilt);
+  background:none;font-size:14px;letter-spacing:.06em;color:var(--gilt-hi);white-space:nowrap}
+@media (max-width:360px){.btn{padding:0 16px;font-size:13px;letter-spacing:.03em}}
+.btn.solid{background:var(--gilt);color:var(--ink);font-weight:500}
+.btn.solid:hover{background:var(--gilt-hi)}
+.btn.text{border-color:transparent;color:var(--mist);padding:0 14px}
+.btn.text:hover{color:var(--paper)}
+
+/* 21枚を表で見る */
+.allcards{margin:34px 0 0;border-top:1px solid rgba(201,164,92,.28)}
+.allcards summary,.toc summary{display:flex;align-items:center;justify-content:space-between;min-height:56px;cursor:pointer;list-style:none}
+.allcards summary::-webkit-details-marker,.toc summary::-webkit-details-marker{display:none}
+.allcards summary{font-family:var(--mincho);font-size:17px;font-weight:700;color:var(--paper)}
+.allcards summary::after,.toc summary::after{content:"";width:7px;height:7px;border:solid var(--gilt);border-width:0 1px 1px 0;transform:rotate(45deg);transition:transform .2s;margin-right:4px}
+.allcards[open] summary::after,.toc details[open] summary::after{transform:rotate(-135deg)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 10px;padding:6px 0 8px}
 @media (min-width:600px){.grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
-.gcard{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:0;border:0;background:none;text-align:center;min-width:0}
-.gcard .print{border-radius:8px;box-shadow:0 0 0 1px #d2ac69,0 7px 16px rgba(2,3,24,.55);transition:transform .2s,box-shadow .2s}
-@media (hover:hover){.gcard:hover .print{transform:translateY(-4px);box-shadow:0 0 0 1px #ffdf94,0 6px 20px rgba(203,181,255,.32)}}
-.gcard .cnt{font-size:11px;letter-spacing:.06em;color:#B9B2FF;line-height:1.2}
+.gcard{display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:0;border:0;background:none;text-align:center;min-width:0}
+.gcard .print{border-radius:6px;box-shadow:0 0 0 1px rgba(210,172,105,.9),0 8px 16px rgba(2,3,24,.5);transition:transform .2s}
+@media (hover:hover){.gcard:hover .print{transform:translateY(-3px)}}
+.gcard .cnt{font-size:11px;color:var(--mist);line-height:1.2}
 
 /* タロットカードの形（上に番号の札、下に名前の帯。絵は隠さない） */
 .print{display:grid;grid-template-rows:minmax(0,1fr) auto;position:relative;overflow:hidden;text-align:center;color:#ffedc9;background:#0d0f29;isolation:isolate}
-.print::after{content:"";position:absolute;inset:3px;pointer-events:none;border-radius:5px;border:1px solid rgba(237,202,131,.36)}
+.print::after{content:"";position:absolute;inset:3px;pointer-events:none;border-radius:4px;border:1px solid rgba(237,202,131,.36)}
 .print img{display:block;width:100%;height:auto;aspect-ratio:2/3;object-fit:cover}
-.arc-number{position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:1;font:600 12px/1.25 Georgia,"Times New Roman",serif;letter-spacing:.07em;color:#ffe3a6;
-  min-width:34%;padding:1px 6px 2px;border-radius:0 0 9px 9px;border:1px solid #e1c18a;border-top:0;background:linear-gradient(#211c42,#0d0e24);box-shadow:0 2px 5px rgba(6,5,36,.52)}
+.arc-number{position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:1;font:600 13px/1.2 var(--roman);letter-spacing:.08em;color:#ffe3a6;
+  min-width:34%;padding:1px 6px 2px;border-radius:0 0 9px 9px;border:1px solid #e1c18a;border-top:0;background:linear-gradient(#211c42,#0d0e24)}
 .arc-title{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:46px;padding:4px 4px 6px;border-top:1px solid #d7b575;
   background:radial-gradient(ellipse at 50% 0%,#312753,#0c102c 85%)}
-.arc-title::before{content:"";position:absolute;top:-4px;left:50%;width:6px;height:6px;background:#fddd9b;border:1px solid #382541;transform:translateX(-50%) rotate(45deg);box-shadow:0 0 6px rgba(255,219,134,.53)}
-.arc-ja{font-family:"Shippori Mincho","Hiragino Mincho ProN",serif;font-size:14px;line-height:1.4;font-weight:700;letter-spacing:.04em;white-space:nowrap}
-.arc-en{font:10px/1.35 Georgia,"Times New Roman",serif;text-transform:uppercase;letter-spacing:.06em;color:#f6d395;white-space:nowrap}
-.arc-en.long{font-size:8.5px;letter-spacing:0}
-@media (max-width:340px){.arc-ja{font-size:12.5px}.arc-en{font-size:8.5px}.arc-en.long{font-size:7.5px}}
+.arc-title::before{content:"";position:absolute;top:-4px;left:50%;width:6px;height:6px;background:#fddd9b;border:1px solid #382541;transform:translateX(-50%) rotate(45deg)}
+.arc-ja{font-family:var(--mincho);font-size:14px;line-height:1.4;font-weight:700;letter-spacing:.04em;white-space:nowrap}
+.arc-en{font:500 11px/1.3 var(--roman);letter-spacing:.06em;color:#f6d395;white-space:nowrap}
+.arc-en.long{font-size:9.5px;letter-spacing:0}
+@media (max-width:340px){.arc-ja{font-size:12.5px}.arc-en{font-size:9.5px}.arc-en.long{font-size:8.5px}}
 
-/* 目次 */
-.toc{margin:44px auto 0;padding-top:20px;border-top:1px solid rgba(185,178,255,.18)}
-.toc h2{margin:0;font-size:20px;letter-spacing:.06em;color:#FFF3D6}
-.toc p.sub{margin:4px 0 12px;font-size:13px;color:#BFB8E6}
-details{border-bottom:1px solid rgba(185,178,255,.16)}
-summary{display:flex;align-items:center;justify-content:space-between;min-height:50px;cursor:pointer;list-style:none;font-size:15px;letter-spacing:.04em;color:#E8E2FF}
-summary::-webkit-details-marker{display:none}
-summary::after{content:"";width:8px;height:8px;border:solid #E9C77A;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);transition:transform .2s;margin-right:6px}
-details[open] summary::after{transform:rotate(-135deg)}
-.eps{list-style:none;margin:0 0 10px;padding:0}
-.eps a{display:grid;grid-template-columns:52px 1fr;gap:2px 10px;padding:10px 2px;border-top:1px solid rgba(185,178,255,.08)}
-.eps .no{grid-row:span 2;font-size:12px;color:#B9B2FF;padding-top:2px}
-.eps .cd{font-size:12px;font-weight:700;color:#E9C77A;letter-spacing:.04em}
-.eps .tt{font-size:15px;line-height:1.6;color:#F5F2EB}
+/* 話の順に読む */
+.toc{margin:0;border-top:1px solid rgba(201,164,92,.28)}
+.toc h2{margin:30px 0 4px;font-family:var(--mincho);font-size:17px;font-weight:700}
+.toc .sub{margin:0 0 10px;font-size:13px;color:var(--mist)}
+.toc details{border-top:1px solid rgba(154,149,189,.16)}
+.toc summary{font-size:14px;color:var(--paper)}
+.eps{list-style:none;margin:0 0 12px;padding:0}
+.eps a{display:grid;grid-template-columns:3.6em 1fr;gap:1px 12px;padding:11px 0;border-top:1px solid rgba(154,149,189,.08)}
+.eps a:hover .tt{color:var(--gilt-hi)}
+.eps .no{grid-row:span 2;font-size:12px;color:var(--mist);padding-top:2px}
+.eps .cd{font-size:12px;color:var(--gilt);letter-spacing:.04em}
+.eps .tt{font-family:var(--mincho);font-size:15px;line-height:1.6;color:var(--paper)}
 
-.foot{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:36px auto 0;padding:0 0 calc(40px + env(safe-area-inset-bottom))}
+.foot{display:flex;flex-wrap:wrap;gap:8px;margin:34px auto 0;padding:24px 0 calc(40px + env(safe-area-inset-bottom));border-top:1px solid rgba(201,164,92,.28)}
 
 /* 引いたカード */
-.reveal{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;overflow-y:auto;-webkit-overflow-scrolling:touch;
-  padding:calc(18px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));
-  background:radial-gradient(70% 45% at 50% 28%,rgba(120,100,230,.42),rgba(6,8,26,.96) 70%),rgba(6,8,26,.96);
-  opacity:0;transition:opacity .3s}
+.reveal{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
+  padding:calc(18px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom));background:#0e1026;opacity:0;transition:opacity .3s}
 .reveal[hidden]{display:none}
 .reveal.on{opacity:1}
-.rv-close{position:absolute;top:calc(8px + env(safe-area-inset-top));right:8px;width:44px;height:44px;border:0;background:none;font-size:22px;color:#E8E2FF}
-.c3d{position:relative;width:clamp(170px,min(60vw,34vh),250px);aspect-ratio:5/9;margin-top:22px;perspective:1200px;flex:none}
+.rv-mat{position:absolute;left:50%;top:-60px;width:min(170vw,760px);aspect-ratio:1;transform:translateX(-50%);pointer-events:none;opacity:.4}
+.rv-close{position:absolute;top:calc(8px + env(safe-area-inset-top));right:8px;z-index:2;width:44px;height:44px;border:0;background:none;font-size:22px;color:var(--mist)}
+.c3d{position:relative;width:clamp(170px,min(60vw,34vh),250px);aspect-ratio:5/9;margin-top:24px;perspective:1200px;flex:none}
 .c3d-in{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.3,.7,.2,1)}
 .c3d-in.flip{transform:rotateY(180deg)}
-.face{position:absolute;inset:0;border-radius:12px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;
-  box-shadow:0 0 0 1.5px #E9C77A,0 18px 40px rgba(0,0,0,.6)}
+.face{position:absolute;inset:0;border-radius:10px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 0 0 1px var(--gilt),0 22px 44px rgba(0,0,0,.6)}
+.face.back{transform:rotateY(180deg)}
 .face.back img{width:100%;height:100%;object-fit:cover;display:block}
-.front .print{height:100%;grid-template-rows:minmax(0,1fr) auto;border-radius:inherit}
+.front .print{height:100%;border-radius:inherit}
 .front .print img{height:100%;aspect-ratio:auto}
-.front .print::after{inset:5px;border-radius:8px}
-.front .arc-number{font-size:17px;padding:2px 10px 4px;border-radius:0 0 14px 14px}
+.front .print::after{inset:5px;border-radius:7px}
+.front .arc-number{font-size:19px;padding:1px 12px 4px;border-radius:0 0 14px 14px}
 .front .arc-title{min-height:0;padding:8px 6px 10px}
 .front .arc-title::before{width:9px;height:9px;top:-6px}
 .front .arc-ja{font-size:clamp(19px,min(6vw,3.6vh),25px);line-height:1.35;letter-spacing:.08em}
-.front .arc-en{font-size:clamp(11px,min(3vw,1.8vh),13px);letter-spacing:.14em}
-.front .arc-en.long{letter-spacing:.05em}
-.face.back{transform:rotateY(180deg)}
-.c3d.glow .face.front{box-shadow:0 0 0 1.5px #FFE3A3,0 0 40px rgba(255,214,140,.55),0 18px 40px rgba(0,0,0,.6)}
-.rv-info{width:min(100%,480px);text-align:center;opacity:0;transform:translateY(10px);transition:opacity .5s,transform .5s}
+.front .arc-en{font-size:clamp(12px,min(3.2vw,1.9vh),15px);letter-spacing:.12em}
+.front .arc-en.long{letter-spacing:.04em}
+.rv-info{position:relative;width:min(100%,480px);opacity:0;transform:translateY(8px);transition:opacity .5s,transform .5s}
 .reveal.shown .rv-info{opacity:1;transform:none}
-.rv-lead{margin:20px 0 8px;font-size:13px;color:#CFC9EE}
-.rv-eps{list-style:none;margin:0;padding:0;text-align:left}
-.rv-eps a{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 14px;margin-top:8px;border-radius:12px;
-  background:rgba(255,255,255,.06);border:1px solid rgba(233,199,122,.35)}
-.rv-eps .no{flex:none;font-size:12px;color:#E9C77A;letter-spacing:.04em}
-.rv-eps .tt{flex:1;font-size:15px;line-height:1.55}
-.rv-eps .go{flex:none;font-size:20px;color:#E9C77A}
-.rv-acts{display:flex;justify-content:center;gap:10px;margin:20px 0 0}
+.rv-lead{margin:22px 0 4px;font-size:13px;color:var(--mist);text-align:center}
+.rv-eps{list-style:none;margin:0;padding:0}
+.rv-eps a{display:flex;align-items:center;gap:14px;min-height:58px;padding:12px 2px;border-top:1px solid rgba(201,164,92,.25)}
+.rv-eps li:last-child a{border-bottom:1px solid rgba(201,164,92,.25)}
+.rv-eps .no{flex:none;width:3.6em;font-size:12px;color:var(--gilt)}
+.rv-eps .tt{flex:1;font-family:var(--mincho);font-size:15px;line-height:1.55}
+.rv-eps .go{flex:none;font-size:18px;color:var(--gilt)}
+.rv-acts{display:flex;justify-content:center;margin:20px 0 0}
 
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media (prefers-reduced-motion:reduce){
-  .fcard,.c3d-in,.rv-info,.reveal{transition:none!important}
-}
+@media (prefers-reduced-motion:reduce){.fcard,.c3d-in,.rv-info,.reveal{transition:none!important}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="matdraw" viewBox="-100 -100 200 200" fill="none" stroke="#c9a45c" stroke-width=".22">
+    <circle r="96"/><circle r="92" stroke-dasharray=".6 1.8"/><circle r="70"/><circle r="44"/><circle r="18"/>
+    <path d="M0-96L0 96M-96 0L96 0M-67.9-67.9L67.9 67.9M-67.9 67.9L67.9-67.9" stroke-width=".14"/>
+    <path d="M0-70L20.6-28.3 66.6-21.6 33.3 10.8 41.1 56.6 0 35 -41.1 56.6 -33.3 10.8 -66.6-21.6 -20.6-28.3Z" stroke-width=".18"/>
+    <path d="M0-44L38.1 22-38.1 22Z M0 44L38.1-22-38.1-22Z" stroke-width=".16"/>
+  </symbol>
+</svg>
 <header class="top">
   <a href="../index.html">← 公式トップへ</a>
-  <span>TAROT BREAKER</span>
 </header>
 
 <main class="wrap" id="main">
   <section class="intro">
-    <p class="eyebrow">CARD × STORY</p>
-    <h1 class="mincho">カードで読むタロブレ</h1>
-    <p class="lead">タロブレの各話には、鍵になるタロットカードが1枚ずつあります。<br>カードを1枚引いて、その札の物語へ。</p>
+    <h1><span>カードで読む</span><span>タロブレ</span></h1>
+    <p class="lead">どの話にも、鍵になるタロットカードが1枚あります。1枚引いて、その札の物語へ。</p>
   </section>
 
-  <div class="modes" role="tablist" aria-label="カードの選び方">
-    <button role="tab" id="tabDraw" aria-selected="true" aria-controls="paneDraw">伏せて引く</button>
-    <button role="tab" id="tabPick" aria-selected="false" aria-controls="panePick" tabindex="-1">札を見て選ぶ</button>
-  </div>
-
-  <section id="paneDraw" role="tabpanel" aria-labelledby="tabDraw">
+  <section class="table" aria-label="カードを引く">
     <div class="stage">
+      <svg class="mat" aria-hidden="true"><use href="#matdraw"/></svg>
       <div class="fan" id="fan" tabindex="0" role="group" aria-label="伏せられたカードの束。左右の矢印キーで選び、Enterで引きます" aria-describedby="fanHint"></div>
     </div>
-    <p class="hint" id="fanHint">カードの上で指をすべらせて、離したところの1枚を引きます</p>
+    <p class="hint" id="fanHint">扇をなぞり、指を離した札を引きます</p>
     <div class="acts">
       <button class="btn" id="shuffle" type="button">シャッフル</button>
       <button class="btn solid" id="drawRandom" type="button">おまかせで引く</button>
@@ -169,23 +183,25 @@ details[open] summary::after{transform:rotate(-135deg)}
     <p class="sr" aria-live="polite" id="fanLive"></p>
   </section>
 
-  <section id="panePick" role="tabpanel" aria-labelledby="tabPick" hidden>
+  <details class="allcards" id="allcards">
+    <summary>21枚を表で見る</summary>
     <div class="grid" id="grid"></div>
-  </section>
+  </details>
 
   <section class="toc" aria-labelledby="tocTitle">
-    <h2 class="mincho" id="tocTitle">話の順に読む</h2>
-    <p class="sub">全51話。題名の頭にあるのが、その話の鍵になるカードです。</p>
+    <h2 id="tocTitle">話の順に読む</h2>
+    <p class="sub">全51話。題名の上の小さな文字が、その話の鍵になるカードです。</p>
     <div id="toc"></div>
   </section>
 
   <nav class="foot" aria-label="ほかのページへ">
     <a class="btn solid" href="https://ncode.syosetu.com/n8578lq/1/">第1話から読む</a>
-    <a class="btn" href="https://ncode.syosetu.com/n8578lq/">なろうの目次へ</a>
+    <a class="btn text" href="https://ncode.syosetu.com/n8578lq/">なろうの目次へ</a>
   </nav>
 </main>
 
 <div class="reveal" id="reveal" role="dialog" aria-modal="true" aria-labelledby="rvName" hidden>
+  <svg class="rv-mat" aria-hidden="true"><use href="#matdraw"/></svg>
   <button class="rv-close" id="rvClose" type="button" aria-label="閉じる">×</button>
   <div class="c3d" id="c3d">
     <div class="c3d-in" id="c3dIn">
@@ -299,23 +315,6 @@ details[open] summary::after{transform:rotate(-135deg)}
     });
   })();
 
-  /* ---------- タブ ---------- */
-  var tabs = [$("tabDraw"), $("tabPick")], panes = [$("paneDraw"), $("panePick")];
-  function selectTab(k, focus) {
-    tabs.forEach(function (t, j) {
-      var on = j === k;
-      t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1; panes[j].hidden = !on;
-    });
-    if (focus) tabs[k].focus();
-    if (k === 0) layoutFan();
-  }
-  tabs.forEach(function (t, j) {
-    t.addEventListener("click", function () { selectTab(j); });
-    t.addEventListener("keydown", function (e) {
-      if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); selectTab(1 - j, true); }
-    });
-  });
-
   /* ---------- 扇 ---------- */
   var fan = $("fan"), live = $("fanLive");
   var order = [], nodes = [], hot = -1, busy = false, geo = null;
@@ -332,8 +331,8 @@ details[open] summary::after{transform:rotate(-135deg)}
   }
   function layoutFan() {
     var W = fan.clientWidth; if (!W) return;
-    var cw = W < 360 ? 60 : W < 420 ? 70 : 86, ch = cw * 1.5;
-    var R = W < 420 ? 290 : 400;
+    var cw = W < 300 ? 60 : W < 420 ? 74 : 90, ch = cw * 1.5;
+    var R = W < 420 ? 300 : 420;
     var half = Math.max(60, W / 2 - cw / 2 - 6);
     var A = Math.asin(Math.min(0.95, half / R)) * 180 / Math.PI;
     var drop = R * (1 - Math.cos(A * Math.PI / 180));
