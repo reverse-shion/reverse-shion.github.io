@@ -382,6 +382,7 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
   /* ---------- 扇 ---------- */
   var fan = $("fan"), live = $("fanLive");
   var order = [], nodes = [], hot = -1, busy = false, geo = null;
+  var bgDown = false;
   var phase = "idle", seq = 0, finished = 0, timers = [], lastFocus = null, pickedNode = null;
   function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
   function clearTimers() { timers.forEach(clearTimeout); timers = []; }
@@ -533,6 +534,7 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
   function openReveal(c, fromEl, flip, back) {
     clearTimers();
     var my = ++seq;
+    bgDown = false;
     var fx = !calm.matches;  // 演出するかどうかは、引いた時点で決める
     busy = true; phase = "open";
     lastFocus = back || (fromEl && fromEl.tagName === "BUTTON" ? fromEl : fan);
@@ -657,7 +659,7 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
     showResult(seq);
   }
   function resetAll() {
-    clearTimers(); clearFx(); release();
+    clearTimers(); clearFx(); release(); bgDown = false;
     seq++;
     rv.classList.remove("on", "shown"); rv.hidden = true;
     lock(false);
@@ -688,8 +690,8 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
   $("rvClose").addEventListener("click", closeReveal);
   $("rvBack").addEventListener("click", closeReveal);
   /* 背景で閉じるのは、開いたあとに背景で押し始めた操作だけ（札を引いたタップの click では閉じない） */
-  var bgDown = false;
   rv.addEventListener("pointerdown", function (e) { bgDown = e.target === rv && phase === "open"; });
+  rv.addEventListener("pointercancel", function () { bgDown = false; });
   rv.addEventListener("click", function (e) {
     var ok = bgDown && e.target === rv; bgDown = false;
     if (ok) closeReveal();
