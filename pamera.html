@@ -43,7 +43,9 @@
   #meet{position:fixed;inset:0;z-index:10;background:#000;display:none}
   #meet.on{display:block}
   #meet .back{position:absolute;inset:-40px;background-size:cover;background-position:center;filter:blur(28px) brightness(.45);transform:scale(1.1)}
-  #meet .stage{position:absolute;inset:0;margin:0 auto;max-width:min(100vw, calc(100svh * 9 / 16))}
+  /* 縦向きは画面いっぱいに動画を出す（上下が少し切れる）。横長の画面だけ、縦長の幅に収める */
+  #meet .stage{position:absolute;inset:0;margin:0 auto}
+  @media (min-aspect-ratio: 3/4){ #meet .stage{max-width:calc(100dvh * 9 / 16)} }
   #meet video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
   .bar{position:absolute;left:0;right:0;top:0;z-index:3;display:flex;max-width:640px;margin:0 auto;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 10px calc(12px + env(safe-area-inset-left));
