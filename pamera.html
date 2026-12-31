@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>Pameraに会う | TAROT BREAKER</title>
+<style>
+  :root{
+    --night:#070a1f; --ink:#f5f2eb; --gold:#e9c77a; --gold-line:rgba(217,190,128,.48);
+    --win:linear-gradient(180deg, rgba(20,24,58,.94), rgba(10,12,34,.96));
+  }
+  *{box-sizing:border-box}
+  html{background:var(--night)}
+  body{margin:0;min-height:100svh;color:var(--ink);background:transparent;
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;-webkit-font-smoothing:antialiased}
+  .sky{position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background:
+      radial-gradient(120% 70% at 50% 0%, rgba(90,80,200,.28), transparent 60%),
+      radial-gradient(80% 60% at 80% 100%, rgba(60,40,140,.25), transparent 70%),
+      var(--night)}
+  .sky::before,.sky::after{content:"";position:absolute;inset:0;background-repeat:repeat;opacity:.55}
+  .sky::before{background-image:radial-gradient(1px 1px at 20px 30px,#fff,transparent),radial-gradient(1px 1px at 120px 80px,#cfd6ff,transparent),radial-gradient(1.5px 1.5px at 200px 160px,#fff,transparent);background-size:240px 220px}
+  .sky::after{background-image:radial-gradient(1px 1px at 60px 140px,#fff,transparent),radial-gradient(1px 1px at 170px 40px,#e9e2ff,transparent);background-size:300px 260px;opacity:.35}
+
+  /* 選ぶ画面 */
+  .top{display:flex;align-items:center;justify-content:space-between;padding:14px 18px}
+  .top img{width:132px;height:auto;display:block}
+  .backlink{font-size:13px;letter-spacing:.04em;color:#cfd3ff;text-decoration:none;padding:10px 4px}.backlink:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  main{max-width:560px;margin:0 auto;padding:8px 18px 48px}
+  h1{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-weight:600;font-size:22px;letter-spacing:.12em;text-align:center;margin:18px 0 22px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 12px}
+  .pm{appearance:none;border:0;background:none;color:inherit;padding:0;cursor:pointer;text-align:center;-webkit-tap-highlight-color:transparent}
+  .pm .face{position:relative;display:block;aspect-ratio:2/3;border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px var(--gold-line),0 10px 26px rgba(0,0,0,.45);transition:transform .25s ease, box-shadow .25s ease}
+  .pm img{width:100%;height:100%;object-fit:cover;display:block}
+  .pm:hover .face,.pm:focus-visible .face{transform:translateY(-4px);box-shadow:0 0 0 1px var(--gold),0 0 24px rgba(233,199,122,.35)}
+  .pm:focus-visible{outline:none}
+  .pm .nm{display:block;margin-top:8px;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:13px;line-height:1.35;color:var(--gold)}
+  .pm .cd{display:block;font-size:11px;opacity:.7;margin-top:2px}
+
+  /* 対面画面 */
+  #meet{position:fixed;inset:0;z-index:10;background:#000;display:none}
+  #meet.on{display:block}
+  #meet .back{position:absolute;inset:-40px;background-size:cover;background-position:center;filter:blur(28px) brightness(.45);transform:scale(1.1)}
+  #meet .stage{position:absolute;inset:0;margin:0 auto;max-width:min(100vw, calc(100svh * 9 / 16))}
+  #meet video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+  .bar{position:absolute;left:0;right:0;top:0;z-index:3;display:flex;max-width:640px;margin:0 auto;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 10px calc(12px + env(safe-area-inset-left));
+    background:linear-gradient(180deg, rgba(0,0,0,.45), transparent)}
+  .bar button{appearance:none;border:1px solid rgba(255,255,255,.35);background:rgba(8,10,28,.55);color:#fff;border-radius:999px;padding:8px 14px;font-size:13px;letter-spacing:.04em;cursor:pointer;min-height:40px}
+  .bar button:focus-visible,.after button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+  .win{position:absolute;left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));z-index:2;max-width:616px;margin:0 auto;
+    max-height:calc(100svh - 76px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;
+    border:1px solid var(--gold-line);border-radius:10px;background:var(--win);padding:14px 16px 16px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  .who{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+  .who .n{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-weight:600;font-size:17px;color:var(--gold);letter-spacing:.06em}
+  .who .c{font-size:12px;opacity:.7}
+  .line{white-space:pre-line;min-height:3.4em;font-size:16px;line-height:1.75;letter-spacing:.04em}
+  .line .rest{opacity:0}
+  .after{display:none;margin-top:12px;gap:10px;flex-wrap:wrap}
+  .after.on{display:flex}
+  .after button{appearance:none;border:1px solid var(--gold-line);background:rgba(233,199,122,.08);color:var(--ink);border-radius:8px;padding:10px 14px;font-size:14px;cursor:pointer;min-height:44px}
+  .play{position:absolute;z-index:4;left:50%;top:42%;transform:translate(-50%,-50%);display:none;appearance:none;border:1px solid var(--gold-line);background:rgba(8,10,28,.7);color:#fff;border-radius:999px;padding:14px 22px;font-size:15px;cursor:pointer}
+  .play.on{display:block}
+  .wait{position:absolute;z-index:1;left:50%;top:42%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:2px solid rgba(233,199,122,.25);border-top-color:var(--gold);display:none;animation:pm-spin 1s linear infinite}
+  .wait.on{display:block}
+  @keyframes pm-spin{to{transform:rotate(360deg)}}
+  /* 低い横向き：窓を詰め、上部の操作バーと重ならないようにする */
+  @media (max-height:520px){
+    .bar{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:6px}
+    .bar button{min-height:36px;padding:6px 12px}
+    .win{padding:10px 14px 12px;bottom:calc(8px + env(safe-area-inset-bottom));max-height:calc(100svh - 64px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+    .who{margin-bottom:4px}
+    .line{min-height:0;font-size:15px;line-height:1.6}
+    .after{margin-top:8px}
+    .play,.wait{top:34%}
+  }
+
+  /* 会えるPameraだけ、縁に淡い光が満ち引きする */
+  .pm:not(.hid) .face{animation:pm-breathe 3.6s ease-in-out infinite}
+  .pm:not(.hid):nth-child(3n+2) .face{animation-delay:-1.2s}
+  .pm:not(.hid):nth-child(3n) .face{animation-delay:-2.4s}
+  @keyframes pm-breathe{0%,100%{box-shadow:0 0 0 1px rgba(233,199,122,.55),0 10px 26px rgba(0,0,0,.45),0 0 0 rgba(233,199,122,0)}50%{box-shadow:0 0 0 1px rgba(255,226,160,.95),0 10px 26px rgba(0,0,0,.45),0 0 26px rgba(233,199,122,.45)}}
+  .pm.hid .face{box-shadow:0 0 0 1px rgba(217,190,128,.22),0 8px 20px rgba(0,0,0,.4)}
+  .pm.hid img{filter:brightness(.55) saturate(.7)}
+  .pm.hid .nm{color:rgba(245,242,235,.55)}
+  .pm.hid:hover .face,.pm.hid:focus-visible .face{transform:none;box-shadow:0 0 0 1px rgba(217,190,128,.5)}
+  .pm .veil{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:8px;text-align:center;
+    font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:12px;line-height:1.6;letter-spacing:.08em;color:#fff;
+    background:rgba(6,8,24,.55);opacity:0;transition:opacity .3s ease}
+  .pm.hid.say .veil{opacity:1}
+  @media (prefers-reduced-motion: reduce){ .wait{animation-duration:2.4s} .pm .face{transition:none} .pm:not(.hid) .face{animation:none;box-shadow:0 0 0 1px rgba(255,226,160,.9),0 0 18px rgba(233,199,122,.35)} }
+</style>
+</head>
+<body>
+<div class="sky" aria-hidden="true"></div>
+
+<header class="top">
+  <img src="tarot-breaker/img/logo-alpha.webp" alt="TAROT BREAKER" width="1050" height="411">
+  <a class="backlink" href="star-memory.html">← 星の記憶へ戻る</a>
+</header>
+
+<main>
+  <h1>会いに行くPameraを選ぶ</h1>
+  <div class="grid" id="grid"></div>
+</main>
+
+<section id="meet" role="dialog" aria-modal="true" aria-labelledby="mName">
+  <div class="back" id="mBack" aria-hidden="true"></div>
+  <div class="stage">
+    <video id="mVideo" playsinline preload="auto"></video>
+  </div>
+  <span class="wait" id="mWait" role="status" aria-label="読み込み中"></span>
+  <div class="bar">
+      <button type="button" id="mClose">← 選びなおす</button>
+      <button type="button" id="mSound" aria-pressed="true">音 ON</button>
+    </div>
+    <button type="button" class="play" id="mPlay">▶ 再生</button>
+    <div class="win">
+      <div class="who"><span class="n" id="mName"></span><span class="c" id="mCard"></span></div>
+      <p class="line" id="mLine" aria-hidden="true"></p>
+      <p class="sr" id="mSay" aria-live="polite"></p>
+      <div class="after" id="mAfter">
+        <button type="button" id="mAgain">もう一度会う</button>
+      </div>
+    </div>
+</section>
+
+<script>
+(function(){
+  // 名前は公式サイト（Notion「07｜Pamera」準拠）の表記。voice は声が入っている秒（おおよそ）
+  // カード番号順（0〜20）。名前は Notion「07｜Pamera」の表記。世界（21）は物語の最後まで出さない
+  // 会えるPameraには line（作者のセリフ）と voice（声が入っている秒・おおよそ）を入れる。動画は img/pamera-meet/<key>.mp4
+  var ALL = [
+    ['fool','愚者','The Fool','風初のアレノン'],
+    ['magician','魔術師','The Magician','起鍵のベルキス'],
+    ['high-priestess','女教皇','The High Priestess','静秘のヴィメル'],
+    ['empress','女帝','The Empress','花環のダリエル'],
+    ['emperor','皇帝','The Emperor','王座のヘザロン'],
+    ['hierophant','教皇','The Hierophant','継導のヴァレン'],
+    ['lovers','恋人','The Lovers','双響のザイン'],
+    ['chariot','戦車','The Chariot','装星のケセロン'],
+    ['strength','力','Strength','獅心のテオリス'],
+    ['hermit','隠者','The Hermit','夜灯のヨディル'],
+    ['wheel-of-fortune','運命の輪','Wheel of Fortune','巡環のカフィエル'],
+    ['justice','正義','Justice','衡律のラメドル'],
+    ['hanged-man','吊るされた男','The Hanged Man','逆観のメーヴェン'],
+    ['death','死神','Death','終新のヌヴェリス'],
+    ['temperance','節制','Temperance','調流のサメリュン'],
+    ['devil','悪魔','The Devil','縛欲のアイノク'],
+    ['tower','塔','The Tower','断雷のペルガス'],
+    ['star','星','The Star','星祈のツァリエル'],
+    ['moon','月','The Moon','幻汐のコフェル'],
+    ['sun','太陽','The Sun','輝命のレシオン'],
+    ['judgement','審判','Judgement','呼醒のシェルム']
+  ];
+  var MEET = {
+    'magician':       { line:'自分の気持ちを信じて', voice:[2.4,4.5] },
+    'high-priestess': { line:'無理に前を向かなくていい、今はただ自分の心を置いていかないで', voice:[1.4,8.3] },
+    'empress':        { line:'愛されることはワガママじゃないよ', voice:[1.1,4.2] },
+    'emperor':        { line:'守られる事は弱さじゃない', voice:[2.1,4.7] },
+    'sun':            { line:'まだ終わりじゃない、君の朝はここから始まる', voice:[1.6,6.4] }
+  };
+  var HIDDEN_TEXT = 'まだ姿を現さない';
+  var P = ALL.map(function(a){ var m = MEET[a[0]]; return { key:a[0], name:a[3], card:a[1] + '　' + a[2], cardJa:a[1], line:m && m.line, voice:m && m.voice }; });
+  var $ = function(id){ return document.getElementById(id); };
+  var grid = $('grid'), meet = $('meet'), v = $('mVideo'), lineEl = $('mLine');
+  var calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var sound = true, cur = null, raf = 0, opener = null;
+
+  var sayTimer = 0;
+  P.forEach(function(p, i){
+    var b = document.createElement('button');
+    b.type = 'button';
+    if (p.line) {
+      b.className = 'pm';
+      b.innerHTML = '<span class="face"><img src="tarot-breaker/img/card-index/' + p.key + '-s.webp" alt="" width="240" height="360" loading="lazy"></span>' +
+        '<span class="nm">' + p.name + '</span><span class="cd">' + p.cardJa + '</span>';
+      b.setAttribute('aria-label', p.name + '（' + p.cardJa + '）に会う');
+      b.addEventListener('click', function(){ open(i, b); });
+    } else {
+      b.className = 'pm hid';
+      b.innerHTML = '<span class="face"><img src="tarot-breaker/img/card-index/back-s.webp" alt="" width="240" height="360" loading="lazy"><span class="veil" aria-hidden="true">' + HIDDEN_TEXT.replace('まだ', 'まだ<br>') + '</span></span>' +
+        '<span class="nm">' + p.cardJa + '</span>';
+      b.setAttribute('aria-label', p.cardJa + '　' + HIDDEN_TEXT);
+      b.addEventListener('click', function(){
+        var on = grid.querySelector('.say'); if (on && on !== b) on.classList.remove('say');
+        b.classList.add('say'); clearTimeout(sayTimer);
+        sayTimer = setTimeout(function(){ b.classList.remove('say'); }, 2400);
+      });
+    }
+    grid.appendChild(b);
+  });
+
+  var shown = -1, token = 0, failed = false;
+  var bg = [document.querySelector('.top'), document.querySelector('main')];
+  function fullText(){ return cur.line.replace(/、/g, '、\n'); }
+  function setLine(n){ // n 文字目まで見せる。残りは透明にして行の高さを保つ（読み上げは mSay に任せる）
+    var t = fullText(); n = Math.max(0, Math.min(n, t.length));
+    if (n === shown) return;
+    shown = n;
+    lineEl.innerHTML = '';
+    var a = document.createElement('span'); a.textContent = t.slice(0, n);
+    var r = document.createElement('span'); r.className = 'rest'; r.textContent = t.slice(n);
+    lineEl.appendChild(a); lineEl.appendChild(r);
+  }
+  function calcN(){
+    if (calm.matches) return 999;
+    var s = cur.voice[0], e = cur.voice[1], t = v.currentTime || 0;
+    return Math.round(Math.max(0, Math.min(1, (t - s) / (e - s))) * fullText().length);
+  }
+  function announce(){ if (cur && !$('mSay').textContent) $('mSay').textContent = cur.line; }
+  function loop(){
+    if (!cur || v.paused || v.ended) { raf = 0; return; }
+    setLine(calcN());
+    if (v.currentTime >= cur.voice[0]) announce();
+    raf = requestAnimationFrame(loop);
+  }
+  function startLoop(){ if (!raf) raf = requestAnimationFrame(loop); }
+  function stopLoop(){ cancelAnimationFrame(raf); raf = 0; }
+  var stallTimer = 0, STALL_MS = 10000;
+  function watch(){ // 読み込みが一定時間進まなければ、再試行できるようにする
+    clearTimeout(stallTimer);
+    var my = token;
+    stallTimer = setTimeout(function(){
+      if (my !== token || !cur) return;
+      if (v.readyState >= 3) { wait(false); return; }   // データは足りている：輪だけ消す
+      failed = true; stopLoop();
+      v.pause();                                         // 元の再生要求を止め、押されるまで待つ
+      showPlay();
+    }, STALL_MS);
+  }
+  function unwatch(){ clearTimeout(stallTimer); stallTimer = 0; }
+  function wait(on){ $('mWait').classList.toggle('on', !!on); if (on) watch(); else unwatch(); }
+  function showPlay(){ wait(false); $('mPlay').classList.add('on'); }
+  function moveFocusFrom(btn){ if (document.activeElement === btn) $('mClose').focus({ preventScroll:true }); }
+  function start(btn){
+    var my = ++token;
+    if (btn) moveFocusFrom(btn);
+    $('mPlay').classList.remove('on');
+    $('mAfter').classList.remove('on');
+    $('mSay').textContent = '';
+    if (failed) {                 // 読み込みに失敗していたら、動画を読み込み直す
+      failed = false;
+      v.src = 'img/pamera-meet/' + cur.key + '.mp4?r=' + my;
+      v.load();
+    } else {
+      try { v.currentTime = 0; } catch (e) {}
+    }
+    v.muted = !sound;
+    shown = -1; setLine(calm.matches ? 999 : 0);
+    if (v.readyState < 3) wait(true);
+    var pr = v.play();            // 押した操作の中で呼ぶので、音が出ても自動再生にはならない
+    if (pr && pr.catch) pr.catch(function(err){
+      if (my !== token || !cur) return;            // 閉じた画面や前の試行の結果は無視する
+      if (err && err.name === 'AbortError') return;
+      showPlay();
+    });
+  }
+  function lock(on){
+    bg.forEach(function(el){ if (el) { if (on) el.setAttribute('inert', ''); else el.removeAttribute('inert'); } });
+    document.body.style.overflow = on ? 'hidden' : '';
+  }
+  function open(i, btn){
+    opener = btn; cur = P[i]; failed = false;
+    $('mName').textContent = cur.name;
+    $('mCard').textContent = cur.card;
+    $('mBack').style.backgroundImage = 'url(img/pamera-meet/' + cur.key + '-last.jpg)';
+    v.poster = 'img/pamera-meet/' + cur.key + '-first.jpg';
+    v.src = 'img/pamera-meet/' + cur.key + '.mp4';
+    meet.classList.add('on');
+    lock(true);
+    $('mClose').focus({ preventScroll:true });
+    start();
+  }
+  function close(){
+    token++;
+    stopLoop(); wait(false);
+    v.pause();
+    v.removeAttribute('src'); v.removeAttribute('poster'); v.load();
+    meet.classList.remove('on');
+    $('mPlay').classList.remove('on'); $('mAfter').classList.remove('on'); $('mSay').textContent = '';
+    lock(false);
+    cur = null;
+    if (opener) opener.focus({ preventScroll:true });
+  }
+  v.addEventListener('playing', function(){
+    if (!cur) return;
+    wait(false);
+    if ($('mPlay').classList.contains('on')) {          // 念のため：再生が始まったら再試行の表示を片づける
+      failed = false;
+      moveFocusFrom($('mPlay'));
+      $('mPlay').classList.remove('on');
+    }
+    startLoop();
+  });
+  v.addEventListener('waiting', function(){ if (cur && !v.paused) wait(true); });
+  v.addEventListener('canplay', function(){ if (cur && v.paused) wait(false); });
+  v.addEventListener('pause', stopLoop);
+  v.addEventListener('progress', function(){ if (cur && $('mWait').classList.contains('on')) watch(); });
+  v.addEventListener('seeked', function(){ if (cur) { setLine(calcN()); if (v.currentTime < cur.voice[0]) $('mSay').textContent = ''; } });
+  v.addEventListener('error', function(){
+    if (!cur || !v.getAttribute('src')) return;
+    failed = true; stopLoop(); showPlay();
+  });
+  v.addEventListener('ended', function(){
+    if (!cur) return;
+    wait(false);
+    stopLoop(); setLine(999); announce();
+    $('mAfter').classList.add('on');
+  });
+  $('mClose').addEventListener('click', close);
+  $('mAgain').addEventListener('click', function(){ start(this); });
+  $('mPlay').addEventListener('click', function(){ start(this); });
+  $('mSound').addEventListener('click', function(){
+    sound = !sound; v.muted = !sound;
+    this.textContent = sound ? '音 ON' : '音 OFF';
+    this.setAttribute('aria-pressed', String(sound));
+  });
+  // 対面画面の中だけで Tab を循環させる
+  meet.addEventListener('keydown', function(e){
+    if (e.key !== 'Tab' || !cur) return;
+    var f = [].filter.call(meet.querySelectorAll('button'), function(b){ return b.offsetParent !== null && !b.disabled; });
+    if (!f.length) return;
+    var i = f.indexOf(document.activeElement);
+    if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+  });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && cur) close(); });
+  window.addEventListener('pagehide', function(){ if (cur) close(); });
+})();
+</script>
+</body>
+</html>
