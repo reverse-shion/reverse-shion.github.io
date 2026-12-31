@@ -637,10 +637,27 @@
     var txt = line[1].replace(/\{name\}/g, function () { return nm; });
     if (pon.text) pon.text.textContent = txt;
     if (pon.box) pon.box.hidden = false;
+    ponDodge();
     talk(txt.replace(/\s/g, '').length);
   }
+  /* 吹き出しが「よけるべき操作」（data-pon-avoid）に重なる間だけ、吹き出しを一時的に隠す。
+     台詞は変えず、閉じた扱いにもしない。読者がしおぽんを押して開いたときは隠さない */
+  function ponDodge() {
+    if (!pon.box) return;
+    var dodge = false;
+    if (pon.open && !pon.manual && !pon.box.hidden) {
+      var b = pon.box.getBoundingClientRect(), vh = window.innerHeight || 800, m = 8;
+      $$('[data-pon-avoid]').forEach(function (el) {
+        if (dodge) return;
+        var r = el.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > vh) return;
+        if (r.left < b.right + m && r.right > b.left - m && r.top < b.bottom + m && r.bottom > b.top - m) dodge = true;
+      });
+    }
+    pon.box.classList.toggle('tb-bubble-dodge', dodge);
+  }
   function ponHide() {
-    pon.open = false;
+    pon.open = false; pon.manual = false;
     if (pon.box) pon.box.hidden = true;
     clearInterval(pon.mouthTimer); layer('mouth', mouthRest(pon.mood));
   }
@@ -685,10 +702,15 @@
   }
 
   function ponCheck() {
+    ponCheckSec();
+    ponDodge();
+  }
+  function ponCheckSec() {
     var sec = ponCurSec();
     if (sec) ponPreload();
     ponVisible(!!sec);
     if (sec === pon.last) return;
+    pon.manual = false;
     if (sec && pon.open && pon.shownAt) {
       var rest = PON_MIN_MS - (Date.now() - pon.shownAt);
       if (rest > 0) { clearTimeout(ponWait); ponWait = setTimeout(ponCheck, rest + 20); return; }
@@ -713,10 +735,13 @@
   }
   actions.onPon = function () {
     if (!ponIsReady()) return;
+    // よけて見えていないときに押されたら、閉じずにその場で見せる
+    if (pon.open && pon.box && pon.box.classList.contains('tb-bubble-dodge')) { pon.manual = true; ponDodge(); return; }
     if (pon.open) { ponUserClose(); return; }
     clearTimeout(ponWait);
     var sec = ponCurSec() || pon.last || 'enter';
     pon.last = sec;
+    pon.manual = true;
     ponShow(sec);
   };
   actions.ponClose = function () { if (ponIsReady()) ponUserClose(); };
