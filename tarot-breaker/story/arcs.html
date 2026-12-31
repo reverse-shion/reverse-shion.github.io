@@ -608,8 +608,9 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
       : Promise.resolve();
     requestAnimationFrame(function () { if (my === seq && phase === "open") rv.classList.add("on"); });
     ready.then(function () {
-      if (my !== seq || phase !== "open" || finished === my) return;
-      if (!rvImg.complete || !rvImg.naturalWidth) print.classList.add("noimg");
+      if (my !== seq || phase !== "open") return;
+      if (!rvImg.complete || !rvImg.naturalWidth) print.classList.add("noimg");  // 演出を飛ばしたドローでも代替絵柄は出す
+      if (finished === my) return;
       c3d.style.transition = fx ? "transform .55s cubic-bezier(.2,.7,.2,1)" : "none";
       c3d.style.transform = "";
       c3dIn.style.transition = fx ? "" : "none";
@@ -686,7 +687,13 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
   }
   $("rvClose").addEventListener("click", closeReveal);
   $("rvBack").addEventListener("click", closeReveal);
-  rv.addEventListener("click", function (e) { if (e.target === rv) closeReveal(); });
+  /* 背景で閉じるのは、開いたあとに背景で押し始めた操作だけ（札を引いたタップの click では閉じない） */
+  var bgDown = false;
+  rv.addEventListener("pointerdown", function (e) { bgDown = e.target === rv && phase === "open"; });
+  rv.addEventListener("click", function (e) {
+    var ok = bgDown && e.target === rv; bgDown = false;
+    if (ok) closeReveal();
+  });
   document.addEventListener("keydown", function (e) {
     if (phase === "picking" && e.key === "Escape") { e.preventDefault(); closeReveal(); return; }
     if (rv.hidden) return;
