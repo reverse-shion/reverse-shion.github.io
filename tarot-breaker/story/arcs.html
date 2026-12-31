@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&amp;family=Shippori+Mincho:wght@500;700&amp;family=Noto+Sans+JP:wght@400;500&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&amp;family=Shippori+Mincho:wght@500;700&amp;display=swap" rel="stylesheet">
 <style>
 /* 色：藍の卓布と、カードの裏と同じ金の細線 */
 :root{
@@ -27,7 +27,7 @@
 }
 *{box-sizing:border-box}
 html{background:#070a1f;color:var(--paper);-webkit-text-size-adjust:100%}
-body{margin:0;font-family:"Noto Sans JP",-apple-system,"Hiragino Sans",sans-serif;font-size:15px;line-height:1.75;background:#070a1f;background:transparent;min-height:100vh}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;font-size:15px;line-height:1.75;background:#070a1f;background:transparent;min-height:100vh}
 /* 宇宙：深い藍に、うっすら天の川と星 */
 .sky{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
   background:
@@ -198,7 +198,18 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
 .rv-acts{display:flex;justify-content:center;margin:20px 0 0}
 
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media (prefers-reduced-motion:reduce){.fcard,.c3d-in,.rv-info,.reveal{transition:none!important}.star{animation:none;opacity:.6}}
+/* 表の画像が読めないときは、裏面の上に札名だけを出す */
+.print.noimg{background:#0d0f29 url(../img/card-index/back.webp) center/cover no-repeat}
+.print.noimg img{visibility:hidden}
+/* 低い横向き画面：カードと本文を横に並べる */
+@media (max-height:600px) and (orientation:landscape){
+  .reveal{flex-direction:row;justify-content:center;align-items:flex-start;gap:28px;padding-top:calc(10px + env(safe-area-inset-top))}
+  .c3d{margin-top:6px;width:clamp(130px,40vh,210px)}
+  .rv-info{width:min(100%,420px);margin-top:4px}
+  .rv-quote{margin-top:6px}
+  .rv-go{margin-top:12px;gap:8px}
+}
+@media (prefers-reduced-motion:reduce){.fcard,.c3d-in,.rv-info,.reveal{transition:none!important}.star{animation:none;opacity:.6}.spark,.burst{display:none!important}}
 </style>
 </head>
 <body>
@@ -254,7 +265,7 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
     </div>
     <span class="burst" id="burst" aria-hidden="true"></span>
   </div>
-  <div class="rv-info">
+  <div class="rv-info" id="rvInfo">
     <h2 class="sr" id="rvName"></h2>
     <figure class="rv-quote"><q id="rvQuote"></q><small id="rvFrom"></small></figure>
     <div class="rv-go">
@@ -336,7 +347,7 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
     for (var s = 1; s <= 51; s += 10) {
       var e = Math.min(s + 9, 51);
       var d = el("details"); if (s === 1) d.open = true;
-      d.appendChild(el("summary", null, "第" + s + "〜" + e + "話"));
+      d.appendChild(el("summary", null, s === e ? "第" + s + "話" : "第" + s + "〜" + e + "話"));
       var ul = el("ol", "eps");
       for (var n = s; n <= e; n++) {
         var li = el("li"), a = el("a"); a.href = URL(n);
@@ -371,6 +382,9 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
   /* ---------- 扇 ---------- */
   var fan = $("fan"), live = $("fanLive");
   var order = [], nodes = [], hot = -1, busy = false, geo = null;
+  var phase = "idle", seq = 0, timers = [], lastFocus = null, pickedNode = null;
+  function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+  function clearTimers() { timers.forEach(clearTimeout); timers = []; }
   function shuffled() {
     var a = CARDS.map(function (c) { return c.i; });
     for (var k = a.length - 1; k > 0; k--) { var r = Math.floor(Math.random() * (k + 1)); var t = a[k]; a[k] = a[r]; a[r] = t; }
@@ -401,12 +415,22 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
       d.style.zIndex = k;
     });
   }
+  /* 指の下にある札を、見えている札の形と重なり順で探す（札の外なら -1） */
   function idxAt(x, y) {
+    if (!geo) return -1;
     var r = fan.getBoundingClientRect();
-    var cx = r.left + r.width / 2, py = r.top + geo.top + geo.R;
-    var ang = Math.atan2(x - cx, py - y) * 180 / Math.PI;
-    var t = (ang + geo.A) / (2 * geo.A);
-    return Math.max(0, Math.min(nodes.length - 1, Math.round(t * (nodes.length - 1))));
+    var px = r.left + r.width / 2, py = r.top + geo.top + geo.R;
+    var n = nodes.length;
+    for (var k = n - 1; k >= 0; k--) {
+      var a = (n > 1 ? -geo.A + (2 * geo.A) * k / (n - 1) : 0) * Math.PI / 180;
+      var dx = x - px, dy = y - py;
+      var lx = dx * Math.cos(-a) - dy * Math.sin(-a);
+      var ly = dx * Math.sin(-a) + dy * Math.cos(-a);
+      var lift = k === hot ? 24 : 0;
+      var top = -geo.R - lift, bottom = top + geo.ch;
+      if (lx >= -geo.cw / 2 && lx <= geo.cw / 2 && ly >= top && ly <= bottom) return k;
+    }
+    return -1;
   }
   function setHot(k, say) {
     if (k === hot) return;
@@ -417,23 +441,33 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
       if (say) live.textContent = "左から" + (k + 1) + "枚目";
     }
   }
-  var down = false, downAt = null;
+  /* 最初に触れた1本の指だけを追う。縦に動かしたら引かない（スクロール優先） */
+  var pid = null, downAt = null;
+  function release() { pid = null; downAt = null; }
   fan.addEventListener("pointerdown", function (e) {
-    if (busy) return;
-    down = true; downAt = [e.clientX, e.clientY];
+    if (busy || pid !== null) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    pid = e.pointerId; downAt = [e.clientX, e.clientY];
     setHot(idxAt(e.clientX, e.clientY));
   });
   fan.addEventListener("pointermove", function (e) {
     if (busy) return;
-    if (down || e.pointerType === "mouse") setHot(idxAt(e.clientX, e.clientY));
+    if (pid === null) { if (e.pointerType === "mouse") setHot(idxAt(e.clientX, e.clientY)); return; }
+    if (e.pointerId !== pid) return;
+    var dx = Math.abs(e.clientX - downAt[0]), dy = Math.abs(e.clientY - downAt[1]);
+    if (dy > 14 && dy > dx) { release(); setHot(-1); return; }
+    setHot(idxAt(e.clientX, e.clientY));
   });
   fan.addEventListener("pointerup", function (e) {
-    if (!down || busy) return;
-    down = false;
-    draw(idxAt(e.clientX, e.clientY));
+    if (e.pointerId !== pid) return;
+    release();
+    if (busy) return;
+    var k = idxAt(e.clientX, e.clientY);
+    if (k < 0) { setHot(-1); return; }
+    draw(k);
   });
-  fan.addEventListener("pointercancel", function () { down = false; setHot(-1); });
-  fan.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse" && !down) setHot(-1); });
+  fan.addEventListener("pointercancel", function (e) { if (e.pointerId === pid) { release(); setHot(-1); } });
+  fan.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse" && pid === null) setHot(-1); });
   fan.addEventListener("keydown", function (e) {
     if (busy) return;
     if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
@@ -447,21 +481,23 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
   });
   fan.addEventListener("blur", function () { if (!busy) setHot(-1); });
 
-  function draw(k) {
+  function draw(k, back) {
     if (busy || k < 0) return;
     setHot(k);
-    openReveal(CARDS[order[k]], nodes[k], true, k);
+    openReveal(CARDS[order[k]], nodes[k], true, back || fan);
   }
   $("drawRandom").addEventListener("click", function () {
     if (busy) return;
-    var k = Math.floor(Math.random() * nodes.length);
-    if (calm.matches) { draw(k); return; }
-    busy = true;
+    var k = Math.floor(Math.random() * nodes.length), btn = this;
+    if (calm.matches) { draw(k, btn); return; }
+    busy = true; phase = "picking"; lastFocus = btn;
     var steps = 0, total = 9;
     (function tick() {
+      if (phase !== "picking") return;
       setHot(Math.floor(Math.random() * nodes.length));
-      if (++steps < total) { setTimeout(tick, 70 + steps * 12); return; }
-      setHot(k); setTimeout(function () { busy = false; draw(k); }, 260);
+      if (++steps < total) { later(tick, 70 + steps * 12); return; }
+      setHot(k);
+      later(function () { if (phase !== "picking") return; busy = false; phase = "idle"; draw(k, btn); }, 260);
     })();
   });
   if ($("shuffle")) $("shuffle").addEventListener("click", function () {
@@ -481,10 +517,16 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
 
   /* ---------- 引いたカード ---------- */
   var rv = $("reveal"), c3d = $("c3d"), c3dIn = $("c3dIn"), rvImg = $("rvImg");
-  var lastFocus = null, pickedNode = null, timers = [];
-  function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
-  function openReveal(c, fromEl, flip, fanIdx) {
-    busy = true; lastFocus = fromEl && fromEl.tagName === "BUTTON" ? fromEl : fan;
+  var bg = function () { return [document.querySelector(".top"), $("main")]; };
+  function lock(on) {
+    document.documentElement.style.overflow = on ? "hidden" : "";
+    bg().forEach(function (n) { if (n) n.inert = on; });
+  }
+  function openReveal(c, fromEl, flip, back) {
+    clearTimers();
+    var my = ++seq;
+    busy = true; phase = "open";
+    lastFocus = back || (fromEl && fromEl.tagName === "BUTTON" ? fromEl : fan);
     pickedNode = flip ? fromEl : null;
     $("rvNum").textContent = c.num;
     $("rvName").textContent = c.ja + "（" + c.en + "）";
@@ -525,12 +567,17 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
       a.appendChild(el("span", "go", "›")).setAttribute("aria-hidden", "true");
       li.appendChild(a); ul.appendChild(li);
     });
+    var print = rvImg.parentNode;
+    print.classList.remove("noimg");
     rvImg.alt = "";
+    rvImg.onerror = function () { if (my === seq) print.classList.add("noimg"); };
+    rvImg.onload = function () { if (my === seq) print.classList.remove("noimg"); };
     rvImg.src = "../img/card-index/" + c.key + ".webp";
-    document.documentElement.style.overflow = "hidden";
-    $("main").inert = true;
+    lock(true);
     rv.classList.remove("on", "shown"); c3d.classList.remove("glow");
+    $("rvInfo").inert = true;
     rv.hidden = false; rv.scrollTop = 0;
+    try { $("rvClose").focus({ preventScroll: true }); } catch (e) {}
     // 最初は裏向き（伏せて引いたとき）
     c3dIn.style.transition = "none";
     c3dIn.classList.toggle("flip", !!flip);
@@ -546,19 +593,19 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
       c3d.style.transform = "scale(.86)";
     }
     void c3d.offsetWidth;
-    var ready = rvImg.decode ? Promise.race([rvImg.decode().catch(function () {}), new Promise(function (r) { setTimeout(r, 1500); })]) : Promise.resolve();
-    requestAnimationFrame(function () { rv.classList.add("on"); });
+    var ready = rvImg.decode
+      ? Promise.race([rvImg.decode().catch(function () { if (my === seq) print.classList.add("noimg"); }), new Promise(function (r) { setTimeout(r, 1500); })])
+      : Promise.resolve();
+    requestAnimationFrame(function () { if (my === seq && phase === "open") rv.classList.add("on"); });
     ready.then(function () {
-      if (rv.hidden) return;
+      if (my !== seq || phase !== "open") return;
+      if (!rvImg.complete || !rvImg.naturalWidth) print.classList.add("noimg");
       c3d.style.transition = calm.matches ? "none" : "transform .55s cubic-bezier(.2,.7,.2,1)";
       c3d.style.transform = "";
       c3dIn.style.transition = calm.matches ? "none" : "";
       if (flip && !calm.matches) gather(landing);
       later(function () { c3dIn.classList.remove("flip"); }, flip && !calm.matches ? 700 : 0);
-      later(function () {
-        c3d.classList.add("glow"); rv.classList.add("shown");
-        try { $("rvClose").focus({ preventScroll: true }); } catch (e) {}
-      }, calm.matches ? 0 : (flip ? 1150 : 350));
+      later(function () { showResult(my); }, calm.matches ? 0 : (flip ? 1150 : 350));
     });
   }
   /* 周りの星がカードへ集まり、光がはじける */
@@ -579,45 +626,80 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
     later(function () { var b = $("burst"); b.classList.remove("go"); void b.offsetWidth; b.classList.add("go"); }, 640);
     later(function () { list.forEach(function (sp) { sp.remove(); }); }, 1200);
   }
-  function closeReveal() {
-    if (rv.hidden) return;
-    timers.forEach(clearTimeout); timers = [];
+  function showResult(my) {
+    if (my !== seq || phase !== "open") return;
+    c3d.classList.add("glow"); rv.classList.add("shown");
+    $("rvInfo").inert = false;
+  }
+  function clearFx() {
     [].forEach.call(rv.querySelectorAll(".spark"), function (sp) { sp.remove(); });
     $("burst").classList.remove("go");
-    rv.classList.remove("on", "shown");
-    var done = function () {
-      rv.hidden = true;
-      document.documentElement.style.overflow = "";
-      $("main").inert = false;
-      if (pickedNode) pickedNode.classList.remove("gone");
-      setHot(-1); busy = false;
-      // 伏せて引いたときは、束を切り直す
-      if (pickedNode) order = shuffled();
-      pickedNode = null;
+  }
+  /* 演出の途中で「動きを減らす」に切り替わったら、すぐ結果を出す */
+  function finishNow() {
+    if (phase !== "open") return;
+    clearTimers(); clearFx();
+    c3d.style.transition = "none"; c3d.style.transform = "";
+    c3dIn.style.transition = "none"; c3dIn.classList.remove("flip");
+    rv.classList.add("on");
+    showResult(seq);
+  }
+  function resetAll() {
+    clearTimers(); clearFx();
+    seq++;
+    rv.classList.remove("on", "shown"); rv.hidden = true;
+    lock(false);
+    if (pickedNode) { pickedNode.classList.remove("gone"); order = shuffled(); }
+    pickedNode = null;
+    setHot(-1); busy = false; phase = "idle";
+  }
+  function closeReveal() {
+    if (phase === "picking") {
+      resetAll();
       try { (lastFocus || fan).focus({ preventScroll: true }); } catch (e) {}
+      return;
+    }
+    if (phase !== "open") return;
+    phase = "closing";
+    clearTimers(); clearFx();
+    $("rvInfo").inert = true;
+    rv.classList.remove("on", "shown");
+    var back = lastFocus;
+    var done = function () {
+      if (phase !== "closing") return;
+      resetAll();
+      try { (back || fan).focus({ preventScroll: true }); } catch (e) {}
     };
-    if (calm.matches) done(); else setTimeout(done, 300);
+    if (calm.matches) done(); else later(done, 300);
   }
   $("rvClose").addEventListener("click", closeReveal);
   $("rvBack").addEventListener("click", closeReveal);
   rv.addEventListener("click", function (e) { if (e.target === rv) closeReveal(); });
   document.addEventListener("keydown", function (e) {
+    if (phase === "picking" && e.key === "Escape") { e.preventDefault(); closeReveal(); return; }
     if (rv.hidden) return;
     if (e.key === "Escape") { e.preventDefault(); closeReveal(); return; }
     if (e.key === "Tab") {
-      var f = [].slice.call(rv.querySelectorAll("button, a[href]"));
+      var f = [].slice.call(rv.querySelectorAll("button, a[href], summary")).filter(function (n) {
+        if (n.closest("[inert]") || n.closest("[hidden]")) return false;
+        var d = n.closest("details"); if (d && !d.open && n.tagName !== "SUMMARY") return false;
+        return n.getClientRects().length > 0;
+      });
       if (!f.length) return;
       var first = f[0], last = f[f.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      var i = f.indexOf(document.activeElement);
+      if (e.shiftKey && (i <= 0)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); first.focus(); }
     }
   });
-  window.addEventListener("pageshow", function (e) { if (e.persisted && !rv.hidden) closeReveal(); });
+  window.addEventListener("pageshow", function (e) { if (e.persisted && phase !== "idle") resetAll(); });
+  window.addEventListener("pagehide", function () { if (phase === "picking") resetAll(); });
+  if (calm.addEventListener) calm.addEventListener("change", function (e) { if (e.matches) finishNow(); });
 
   /* 瞬く星 */
   (function stars() {
     var sky = $("sky"); if (!sky) return;
-    var n = window.innerWidth < 500 ? 38 : 60;
+    var n = window.innerWidth < 500 ? 24 : 40;
     for (var k = 0; k < n; k++) {
       var st = el("span", "star" + (Math.random() < .18 ? " big" : ""));
       st.style.left = (Math.random() * 100).toFixed(2) + "%";
