@@ -958,6 +958,11 @@
     }
     @keyframes smFloat{ 0%,100%{ translate:0 0; } 50%{ translate:0 -6px; } }
     .sm-crystal{ will-change:translate; }
+    /* 星界の狭間：白銀と淡いラベンダーの水晶。ときどき、内側の光がゆっくり揺らぐ */
+    .sm-gate[data-key="pamera"] .sm-crystal::before{ background:linear-gradient(160deg,#ffffff 0%,#e9e6ff 30%,#c9c0f4 58%,#6f68a8 100%); }
+    .sm-gate[data-key="pamera"] .sm-crystal i{ background:radial-gradient(circle,rgba(226,220,255,.42),rgba(190,176,255,.12) 45%,transparent 68%); animation:smVeil 6.5s ease-in-out infinite; }
+    @keyframes smVeil{ 0%,100%{ opacity:.55; transform:scale(.92); } 50%{ opacity:1; transform:scale(1.06); } }
+    @media (prefers-reduced-motion: reduce){ .sm-gate[data-key="pamera"] .sm-crystal i{ animation:none; opacity:.8; } }
     .sm-map.has-sel .sm-crystal{ animation-play-state:paused; }
     @keyframes smRing{ 0%{ transform:scale(.6); opacity:.9; } 100%{ transform:scale(1.5); opacity:0; } }
 
@@ -1062,7 +1067,7 @@
     .sm-win .sm-say{ margin:0; min-height:0; font-size:16px; line-height:1.6; color:#fff; white-space:pre-line; text-shadow:none; }
     .sm-win .sm-acts{ display:flex; gap:8px; margin-top:10px; position:static; }
     .sm-sheet.greet .sm-acts{ display:none; }
-    .sm-win .sm-go,.sm-win .sm-other{ flex:1; display:flex; align-items:center; justify-content:center; min-height:44px; padding:0 10px; border-radius:6px; font:inherit; font-size:14px; letter-spacing:.06em; text-decoration:none; cursor:pointer; }
+    .sm-win .sm-go,.sm-win .sm-other{ flex:1 1 auto; white-space:nowrap; display:flex; align-items:center; justify-content:center; min-height:44px; padding:0 10px; border-radius:6px; font:inherit; font-size:14px; letter-spacing:.06em; text-decoration:none; cursor:pointer; }
     .sm-win .sm-go{ background:linear-gradient(180deg,rgba(255,231,174,.95),rgba(226,190,112,.95)); color:#1a1430; font-weight:700; border:1px solid rgba(255,243,207,.7); }
     .sm-win .sm-other{ background:rgba(255,255,255,.04); color:#f3ecd6; border:1px solid rgba(217,190,128,.48); }
     .sm-win .sm-close{ position:absolute; top:0; right:0; width:44px; height:44px; min-height:0; padding:0; border:0; border-radius:0; background:none; color:rgba(255,243,207,.8); font-size:18px; line-height:44px; cursor:pointer; }
@@ -1145,6 +1150,10 @@
         <a class="sm-gate is-start" href="tarot-breaker/" data-key="official" data-name="TAROT BREAKER 公式" data-caption="すべては、ある夜のタロット配信から始まった。" data-btn="物語に触れる" style="--c:#75c8ff;--x:50%;--y:39%">
           <span class="sm-crystal" aria-hidden="true"><i></i><b class="sm-art"></b></span>
           <span class="sm-gate-name">TAROT BREAKER<br>公式</span>
+        </a>
+        <a class="sm-gate" href="pamera.html" data-key="pamera" data-name="星界の狭間" data-caption="無数の星の中に、誰かの気配がする。" data-btn="Pameraに会いに行く" style="--c:#d8d2ff;--x:50%;--y:65%">
+          <span class="sm-crystal" aria-hidden="true"><i></i><b class="sm-art"></b></span>
+          <span class="sm-gate-name">星界の狭間</span>
         </a>
         <a class="sm-gate" href="campus.html" data-key="campus" data-name="TAROT BREAKER Campus" data-caption="シオンたちが過ごす、大学での日常。" data-btn="校内を歩く" style="--c:#b595ff;--x:22%;--y:12%">
           <span class="sm-crystal" aria-hidden="true"><i></i><b class="sm-art"></b></span>
@@ -1337,7 +1346,8 @@
         time:     "あっ、また新しいお話が増えてる！\nシオンさま、ちゃんと寝てるのかなぁ……。",
         oracle:   "……しーっ。\n今、きみのことを呼んだ気がするの。\nどんな言葉が届くのかな……。",
         core:     "……どくん。\nねぇ、きみにも聞こえる？\nこの世界が生まれたときの、最初の音。",
-        library:  "言えなかった言葉ってね、消えちゃうわけじゃないんだよ。\nここで、星になって眠ってるの。"
+        library:  "言えなかった言葉ってね、消えちゃうわけじゃないんだよ。\nここで、星になって眠ってるの。",
+        pamera:   "いつもはね、姿を隠してるの。\nでも、もしかしたら……\nきみには会ってくれるかも！"
       };
       const SEAL_SAY  = "ふぇっ！？\nこんなところにも星が……。\nしおぽんも知らなかったの。";
       /* 星座ができたとき（星座を見せてから、静かに話す） */
