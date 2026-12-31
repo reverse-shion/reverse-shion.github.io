@@ -46,12 +46,12 @@
   #meet .stage{position:absolute;inset:0;margin:0 auto;max-width:min(100vw, calc(100svh * 9 / 16))}
   #meet video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
-  .bar{position:absolute;left:0;right:0;top:0;z-index:3;display:flex;max-width:640px;margin:0 auto;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;
+  .bar{position:absolute;left:0;right:0;top:0;z-index:3;display:flex;max-width:640px;margin:0 auto;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 10px calc(12px + env(safe-area-inset-left));
     background:linear-gradient(180deg, rgba(0,0,0,.45), transparent)}
   .bar button{appearance:none;border:1px solid rgba(255,255,255,.35);background:rgba(8,10,28,.55);color:#fff;border-radius:999px;padding:8px 14px;font-size:13px;letter-spacing:.04em;cursor:pointer;min-height:40px}
   .bar button:focus-visible,.after button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 
-  .win{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:2;max-width:616px;margin:0 auto;
+  .win{position:absolute;left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));z-index:2;max-width:616px;margin:0 auto;
     max-height:calc(100svh - 76px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;
     border:1px solid var(--gold-line);border-radius:10px;background:var(--win);padding:14px 16px 16px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
   .who{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
@@ -220,7 +220,17 @@
   }
   function startLoop(){ if (!raf) raf = requestAnimationFrame(loop); }
   function stopLoop(){ cancelAnimationFrame(raf); raf = 0; }
-  function wait(on){ $('mWait').classList.toggle('on', !!on); }
+  var stallTimer = 0, STALL_MS = 10000;
+  function watch(){ // 読み込みが一定時間進まなければ、再試行できるようにする
+    clearTimeout(stallTimer);
+    var my = token;
+    stallTimer = setTimeout(function(){
+      if (my !== token || !cur || v.readyState >= 3) return;
+      failed = true; stopLoop(); showPlay();
+    }, STALL_MS);
+  }
+  function unwatch(){ clearTimeout(stallTimer); stallTimer = 0; }
+  function wait(on){ $('mWait').classList.toggle('on', !!on); if (on) watch(); else unwatch(); }
   function showPlay(){ wait(false); $('mPlay').classList.add('on'); }
   function moveFocusFrom(btn){ if (document.activeElement === btn) $('mClose').focus({ preventScroll:true }); }
   function start(btn){
@@ -277,6 +287,7 @@
   v.addEventListener('waiting', function(){ if (cur && !v.paused) wait(true); });
   v.addEventListener('canplay', function(){ if (cur && v.paused) wait(false); });
   v.addEventListener('pause', stopLoop);
+  v.addEventListener('progress', function(){ if (cur && $('mWait').classList.contains('on')) watch(); });
   v.addEventListener('seeked', function(){ if (cur) { setLine(calcN()); if (v.currentTime < cur.voice[0]) $('mSay').textContent = ''; } });
   v.addEventListener('error', function(){
     if (!cur || !v.getAttribute('src')) return;
