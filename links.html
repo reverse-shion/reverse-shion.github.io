@@ -363,13 +363,14 @@ header p{
   align-items:stretch;
 }
 
-@media (max-width: 820px){
+/* ボタンは文字の途中で折り返さない。3つが同じ幅で1行に並べる幅のときだけ横並び、それ以外は縦並び */
+.actions .btn{ white-space:nowrap; }
+@media (min-width: 780px) and (max-width: 820px){
   .actions{
     flex-direction:row;
-    flex-wrap:wrap;
   }
   .actions .btn{
-    flex:1 1 160px;
+    flex:1 1 0;
   }
 }
 
