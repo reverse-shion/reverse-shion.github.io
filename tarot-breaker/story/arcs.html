@@ -205,7 +205,7 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
 @media (max-height:600px) and (orientation:landscape){
   .reveal{flex-direction:row;justify-content:center;align-items:flex-start;gap:28px;padding-top:calc(10px + env(safe-area-inset-top))}
   .c3d{margin-top:6px;width:clamp(130px,40vh,210px)}
-  .rv-info{width:min(100%,420px);margin-top:4px}
+  .rv-info{width:min(100%,420px);margin-top:4px;padding-right:40px}
   .rv-quote{margin-top:6px}
   .rv-go{margin-top:12px;gap:8px}
 }
@@ -257,6 +257,7 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
 </main>
 
 <div class="reveal" id="reveal" role="dialog" aria-modal="true" aria-labelledby="rvName" hidden>
+  <h2 class="sr" id="rvName"></h2>
   <button class="rv-close" id="rvClose" type="button" aria-label="閉じる">×</button>
   <div class="c3d" id="c3d">
     <div class="c3d-in" id="c3dIn">
@@ -266,7 +267,6 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
     <span class="burst" id="burst" aria-hidden="true"></span>
   </div>
   <div class="rv-info" id="rvInfo">
-    <h2 class="sr" id="rvName"></h2>
     <figure class="rv-quote"><q id="rvQuote"></q><small id="rvFrom"></small></figure>
     <div class="rv-go">
       <a class="btn solid" id="rvRead" href="#">この話を読む</a>
@@ -382,7 +382,7 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
   /* ---------- 扇 ---------- */
   var fan = $("fan"), live = $("fanLive");
   var order = [], nodes = [], hot = -1, busy = false, geo = null;
-  var phase = "idle", seq = 0, timers = [], lastFocus = null, pickedNode = null;
+  var phase = "idle", seq = 0, finished = 0, timers = [], lastFocus = null, pickedNode = null;
   function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
   function clearTimers() { timers.forEach(clearTimeout); timers = []; }
   function shuffled() {
@@ -426,8 +426,7 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
       var dx = x - px, dy = y - py;
       var lx = dx * Math.cos(-a) - dy * Math.sin(-a);
       var ly = dx * Math.sin(-a) + dy * Math.cos(-a);
-      var lift = k === hot ? 24 : 0;
-      var top = -geo.R - lift, bottom = top + geo.ch;
+      var top = -geo.R, bottom = top + geo.ch;  // 持ち上げの動きに左右されない判定
       if (lx >= -geo.cw / 2 && lx <= geo.cw / 2 && ly >= top && ly <= bottom) return k;
     }
     return -1;
@@ -442,12 +441,17 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
     }
   }
   /* 最初に触れた1本の指だけを追う。縦に動かしたら引かない（スクロール優先） */
-  var pid = null, downAt = null;
-  function release() { pid = null; downAt = null; }
+  /* 押した札を候補にし、指が動いたときだけ候補を変える。離したら候補を引く */
+  var pid = null, downAt = null, lastAt = null;
+  function release() {
+    if (pid !== null) { try { fan.releasePointerCapture(pid); } catch (e) {} }
+    pid = null; downAt = null; lastAt = null;
+  }
   fan.addEventListener("pointerdown", function (e) {
     if (busy || pid !== null) return;
     if (e.pointerType === "mouse" && e.button !== 0) return;
-    pid = e.pointerId; downAt = [e.clientX, e.clientY];
+    pid = e.pointerId; downAt = [e.clientX, e.clientY]; lastAt = downAt;
+    try { fan.setPointerCapture(pid); } catch (err) {}
     setHot(idxAt(e.clientX, e.clientY));
   });
   fan.addEventListener("pointermove", function (e) {
@@ -456,17 +460,21 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
     if (e.pointerId !== pid) return;
     var dx = Math.abs(e.clientX - downAt[0]), dy = Math.abs(e.clientY - downAt[1]);
     if (dy > 14 && dy > dx) { release(); setHot(-1); return; }
+    if (Math.abs(e.clientX - lastAt[0]) + Math.abs(e.clientY - lastAt[1]) < 3) return;
+    lastAt = [e.clientX, e.clientY];
     setHot(idxAt(e.clientX, e.clientY));
   });
   fan.addEventListener("pointerup", function (e) {
     if (e.pointerId !== pid) return;
+    var r = fan.getBoundingClientRect();
+    var inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top - 30 && e.clientY <= r.bottom;
     release();
     if (busy) return;
-    var k = idxAt(e.clientX, e.clientY);
-    if (k < 0) { setHot(-1); return; }
-    draw(k);
+    if (hot < 0 || !inside) { setHot(-1); return; }
+    draw(hot);
   });
   fan.addEventListener("pointercancel", function (e) { if (e.pointerId === pid) { release(); setHot(-1); } });
+  fan.addEventListener("lostpointercapture", function (e) { if (e.pointerId === pid) { pid = null; downAt = null; lastAt = null; } });
   fan.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse" && pid === null) setHot(-1); });
   fan.addEventListener("keydown", function (e) {
     if (busy) return;
@@ -525,6 +533,7 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
   function openReveal(c, fromEl, flip, back) {
     clearTimers();
     var my = ++seq;
+    var fx = !calm.matches;  // 演出するかどうかは、引いた時点で決める
     busy = true; phase = "open";
     lastFocus = back || (fromEl && fromEl.tagName === "BUTTON" ? fromEl : fan);
     pickedNode = flip ? fromEl : null;
@@ -582,14 +591,15 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
     c3dIn.style.transition = "none";
     c3dIn.classList.toggle("flip", !!flip);
     c3d.style.transition = "none"; c3d.style.transform = "";
-    if (flip && fromEl && !calm.matches) {
-      var a = fromEl.getBoundingClientRect(), landing = c3d.getBoundingClientRect();
+    var landing = c3d.getBoundingClientRect();
+    if (flip && fromEl && fx) {
+      var a = fromEl.getBoundingClientRect();
       var s = a.width / landing.width;
       var dx = (a.left + a.width / 2) - (landing.left + landing.width / 2), dy = (a.top + a.height / 2) - (landing.top + landing.height / 2);
       var ang = parseFloat(getComputedStyle(fromEl).getPropertyValue("--a")) || 0;
       c3d.style.transform = "translate(" + dx + "px," + dy + "px) rotate(" + ang + "deg) scale(" + s + ")";
       fromEl.classList.add("gone");
-    } else if (!flip && !calm.matches) {
+    } else if (!flip && fx) {
       c3d.style.transform = "scale(.86)";
     }
     void c3d.offsetWidth;
@@ -598,14 +608,14 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
       : Promise.resolve();
     requestAnimationFrame(function () { if (my === seq && phase === "open") rv.classList.add("on"); });
     ready.then(function () {
-      if (my !== seq || phase !== "open") return;
+      if (my !== seq || phase !== "open" || finished === my) return;
       if (!rvImg.complete || !rvImg.naturalWidth) print.classList.add("noimg");
-      c3d.style.transition = calm.matches ? "none" : "transform .55s cubic-bezier(.2,.7,.2,1)";
+      c3d.style.transition = fx ? "transform .55s cubic-bezier(.2,.7,.2,1)" : "none";
       c3d.style.transform = "";
-      c3dIn.style.transition = calm.matches ? "none" : "";
-      if (flip && !calm.matches) gather(landing);
-      later(function () { c3dIn.classList.remove("flip"); }, flip && !calm.matches ? 700 : 0);
-      later(function () { showResult(my); }, calm.matches ? 0 : (flip ? 1150 : 350));
+      c3dIn.style.transition = fx ? "" : "none";
+      if (flip && fx) gather(landing);
+      later(function () { c3dIn.classList.remove("flip"); }, flip && fx ? 700 : 0);
+      later(function () { showResult(my); }, !fx ? 0 : (flip ? 1150 : 350));
     });
   }
   /* 周りの星がカードへ集まり、光がはじける */
@@ -638,6 +648,7 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
   /* 演出の途中で「動きを減らす」に切り替わったら、すぐ結果を出す */
   function finishNow() {
     if (phase !== "open") return;
+    finished = seq;  // このドローの演出は終わり。以後は絵柄の更新だけ
     clearTimers(); clearFx();
     c3d.style.transition = "none"; c3d.style.transform = "";
     c3dIn.style.transition = "none"; c3dIn.classList.remove("flip");
@@ -645,7 +656,7 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
     showResult(seq);
   }
   function resetAll() {
-    clearTimers(); clearFx();
+    clearTimers(); clearFx(); release();
     seq++;
     rv.classList.remove("on", "shown"); rv.hidden = true;
     lock(false);
@@ -662,6 +673,7 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
     if (phase !== "open") return;
     phase = "closing";
     clearTimers(); clearFx();
+    try { $("rvClose").focus({ preventScroll: true }); } catch (e) {}
     $("rvInfo").inert = true;
     rv.classList.remove("on", "shown");
     var back = lastFocus;
@@ -692,7 +704,15 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
       else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); first.focus(); }
     }
   });
-  window.addEventListener("pageshow", function (e) { if (e.persisted && phase !== "idle") resetAll(); });
+  window.addEventListener("pageshow", function (e) {
+    if (!e.persisted) return;
+    release();
+    if (phase === "idle") return;
+    var back = lastFocus;
+    resetAll();
+    if (back && back.isConnected && back.getClientRects().length) { try { back.focus({ preventScroll: true }); } catch (err) {} }
+    else { try { fan.focus({ preventScroll: true }); } catch (err) {} }
+  });
   window.addEventListener("pagehide", function () { if (phase === "picking") resetAll(); });
   if (calm.addEventListener) calm.addEventListener("change", function (e) { if (e.matches) finishNow(); });
 
