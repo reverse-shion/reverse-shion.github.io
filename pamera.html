@@ -60,10 +60,14 @@
   .after{display:none;margin-top:12px;gap:10px;flex-wrap:wrap}
   .after.on{display:flex}
   .after button{appearance:none;border:1px solid var(--gold-line);background:rgba(233,199,122,.08);color:var(--ink);border-radius:8px;padding:10px 14px;font-size:14px;cursor:pointer;min-height:44px}
-  .after .todo{flex:1 1 100%;border:1px dashed rgba(255,255,255,.28);border-radius:8px;padding:10px 12px;font-size:12px;opacity:.65}
   .play{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);display:none;appearance:none;border:1px solid var(--gold-line);background:rgba(8,10,28,.7);color:#fff;border-radius:999px;padding:14px 22px;font-size:15px;cursor:pointer}
   .play.on{display:block}
 
+  /* 会えるPameraだけ、縁に淡い光が満ち引きする */
+  .pm:not(.hid) .face{animation:pm-breathe 3.6s ease-in-out infinite}
+  .pm:not(.hid):nth-child(3n+2) .face{animation-delay:-1.2s}
+  .pm:not(.hid):nth-child(3n) .face{animation-delay:-2.4s}
+  @keyframes pm-breathe{0%,100%{box-shadow:0 0 0 1px rgba(233,199,122,.55),0 10px 26px rgba(0,0,0,.45),0 0 0 rgba(233,199,122,0)}50%{box-shadow:0 0 0 1px rgba(255,226,160,.95),0 10px 26px rgba(0,0,0,.45),0 0 26px rgba(233,199,122,.45)}}
   .pm.hid .face{box-shadow:0 0 0 1px rgba(217,190,128,.22),0 8px 20px rgba(0,0,0,.4)}
   .pm.hid img{filter:brightness(.55) saturate(.7)}
   .pm.hid .nm{color:rgba(245,242,235,.55)}
@@ -72,7 +76,7 @@
     font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:12px;line-height:1.6;letter-spacing:.08em;color:#fff;
     background:rgba(6,8,24,.55);opacity:0;transition:opacity .3s ease}
   .pm.hid.say .veil{opacity:1}
-  @media (prefers-reduced-motion: reduce){ .pm .face{transition:none} }
+  @media (prefers-reduced-motion: reduce){ .pm .face{transition:none} .pm:not(.hid) .face{animation:none;box-shadow:0 0 0 1px rgba(255,226,160,.9),0 0 18px rgba(233,199,122,.35)} }
 </style>
 </head>
 <body>
@@ -102,7 +106,6 @@
       <p class="line" id="mLine" aria-live="polite"></p>
       <div class="after" id="mAfter">
         <button type="button" id="mAgain">もう一度会う</button>
-        <div class="todo">ここに会話の選択肢が入ります（セリフ未定）</div>
       </div>
     </div>
   </div>
