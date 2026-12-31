@@ -45,12 +45,14 @@
   #meet .back{position:absolute;inset:-40px;background-size:cover;background-position:center;filter:blur(28px) brightness(.45);transform:scale(1.1)}
   #meet .stage{position:absolute;inset:0;margin:0 auto;max-width:min(100vw, calc(100svh * 9 / 16))}
   #meet video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
-  .bar{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+  .bar{position:absolute;left:0;right:0;top:0;z-index:3;display:flex;max-width:640px;margin:0 auto;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;
     background:linear-gradient(180deg, rgba(0,0,0,.45), transparent)}
   .bar button{appearance:none;border:1px solid rgba(255,255,255,.35);background:rgba(8,10,28,.55);color:#fff;border-radius:999px;padding:8px 14px;font-size:13px;letter-spacing:.04em;cursor:pointer;min-height:40px}
   .bar button:focus-visible,.after button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 
-  .win{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));
+  .win{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:2;max-width:616px;margin:0 auto;
+    max-height:calc(100svh - 76px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;
     border:1px solid var(--gold-line);border-radius:10px;background:var(--win);padding:14px 16px 16px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
   .who{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
   .who .n{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-weight:600;font-size:17px;color:var(--gold);letter-spacing:.06em}
@@ -60,8 +62,21 @@
   .after{display:none;margin-top:12px;gap:10px;flex-wrap:wrap}
   .after.on{display:flex}
   .after button{appearance:none;border:1px solid var(--gold-line);background:rgba(233,199,122,.08);color:var(--ink);border-radius:8px;padding:10px 14px;font-size:14px;cursor:pointer;min-height:44px}
-  .play{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);display:none;appearance:none;border:1px solid var(--gold-line);background:rgba(8,10,28,.7);color:#fff;border-radius:999px;padding:14px 22px;font-size:15px;cursor:pointer}
+  .play{position:absolute;z-index:4;left:50%;top:42%;transform:translate(-50%,-50%);display:none;appearance:none;border:1px solid var(--gold-line);background:rgba(8,10,28,.7);color:#fff;border-radius:999px;padding:14px 22px;font-size:15px;cursor:pointer}
   .play.on{display:block}
+  .wait{position:absolute;z-index:1;left:50%;top:42%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:2px solid rgba(233,199,122,.25);border-top-color:var(--gold);display:none;animation:pm-spin 1s linear infinite}
+  .wait.on{display:block}
+  @keyframes pm-spin{to{transform:rotate(360deg)}}
+  /* 低い横向き：窓を詰め、上部の操作バーと重ならないようにする */
+  @media (max-height:520px){
+    .bar{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:6px}
+    .bar button{min-height:36px;padding:6px 12px}
+    .win{padding:10px 14px 12px;bottom:calc(8px + env(safe-area-inset-bottom));max-height:calc(100svh - 64px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+    .who{margin-bottom:4px}
+    .line{min-height:0;font-size:15px;line-height:1.6}
+    .after{margin-top:8px}
+    .play,.wait{top:34%}
+  }
 
   /* 会えるPameraだけ、縁に淡い光が満ち引きする */
   .pm:not(.hid) .face{animation:pm-breathe 3.6s ease-in-out infinite}
@@ -76,7 +91,7 @@
     font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:12px;line-height:1.6;letter-spacing:.08em;color:#fff;
     background:rgba(6,8,24,.55);opacity:0;transition:opacity .3s ease}
   .pm.hid.say .veil{opacity:1}
-  @media (prefers-reduced-motion: reduce){ .pm .face{transition:none} .pm:not(.hid) .face{animation:none;box-shadow:0 0 0 1px rgba(255,226,160,.9),0 0 18px rgba(233,199,122,.35)} }
+  @media (prefers-reduced-motion: reduce){ .wait{animation-duration:2.4s} .pm .face{transition:none} .pm:not(.hid) .face{animation:none;box-shadow:0 0 0 1px rgba(255,226,160,.9),0 0 18px rgba(233,199,122,.35)} }
 </style>
 </head>
 <body>
@@ -96,19 +111,21 @@
   <div class="back" id="mBack" aria-hidden="true"></div>
   <div class="stage">
     <video id="mVideo" playsinline preload="auto"></video>
-    <div class="bar">
+  </div>
+  <span class="wait" id="mWait" role="status" aria-label="読み込み中"></span>
+  <div class="bar">
       <button type="button" id="mClose">← 選びなおす</button>
       <button type="button" id="mSound" aria-pressed="true">音 ON</button>
     </div>
     <button type="button" class="play" id="mPlay">▶ 再生</button>
     <div class="win">
       <div class="who"><span class="n" id="mName"></span><span class="c" id="mCard"></span></div>
-      <p class="line" id="mLine" aria-live="polite"></p>
+      <p class="line" id="mLine" aria-hidden="true"></p>
+      <p class="sr" id="mSay" aria-live="polite"></p>
       <div class="after" id="mAfter">
         <button type="button" id="mAgain">もう一度会う</button>
       </div>
     </div>
-  </div>
 </section>
 
 <script>
@@ -177,59 +194,115 @@
     grid.appendChild(b);
   });
 
-  function setLine(n){ // n 文字目まで見せる。残りは透明にして行の高さを保つ
-    var t = cur.line.replace(/、/g, '、\n');
+  var shown = -1, token = 0, failed = false;
+  var bg = [document.querySelector('.top'), document.querySelector('main')];
+  function fullText(){ return cur.line.replace(/、/g, '、\n'); }
+  function setLine(n){ // n 文字目まで見せる。残りは透明にして行の高さを保つ（読み上げは mSay に任せる）
+    var t = fullText(); n = Math.max(0, Math.min(n, t.length));
+    if (n === shown) return;
+    shown = n;
     lineEl.innerHTML = '';
     var a = document.createElement('span'); a.textContent = t.slice(0, n);
     var r = document.createElement('span'); r.className = 'rest'; r.textContent = t.slice(n);
     lineEl.appendChild(a); lineEl.appendChild(r);
   }
-  function tick(){
-    if (!cur) return;
-    var s = cur.voice[0], e = cur.voice[1], t = v.currentTime;
-    var L = cur.line.length + (cur.line.match(/、/g) || []).length;
-    var n = calm.matches ? L : Math.round(Math.max(0, Math.min(1, (t - s) / (e - s))) * L);
-    setLine(n);
-    if (!v.ended) raf = requestAnimationFrame(tick);
+  function calcN(){
+    if (calm.matches) return 999;
+    var s = cur.voice[0], e = cur.voice[1], t = v.currentTime || 0;
+    return Math.round(Math.max(0, Math.min(1, (t - s) / (e - s))) * fullText().length);
   }
-  function start(){
+  function announce(){ if (cur && !$('mSay').textContent) $('mSay').textContent = cur.line; }
+  function loop(){
+    if (!cur || v.paused || v.ended) { raf = 0; return; }
+    setLine(calcN());
+    if (v.currentTime >= cur.voice[0]) announce();
+    raf = requestAnimationFrame(loop);
+  }
+  function startLoop(){ if (!raf) raf = requestAnimationFrame(loop); }
+  function stopLoop(){ cancelAnimationFrame(raf); raf = 0; }
+  function wait(on){ $('mWait').classList.toggle('on', !!on); }
+  function showPlay(){ wait(false); $('mPlay').classList.add('on'); }
+  function moveFocusFrom(btn){ if (document.activeElement === btn) $('mClose').focus({ preventScroll:true }); }
+  function start(btn){
+    var my = ++token;
+    if (btn) moveFocusFrom(btn);
     $('mPlay').classList.remove('on');
     $('mAfter').classList.remove('on');
-    v.currentTime = 0;
+    $('mSay').textContent = '';
+    if (failed) {                 // 読み込みに失敗していたら、動画を読み込み直す
+      failed = false;
+      v.src = 'img/pamera-meet/' + cur.key + '.mp4?r=' + my;
+      v.load();
+    } else {
+      try { v.currentTime = 0; } catch (e) {}
+    }
     v.muted = !sound;
-    var pr = v.play();
-    if (pr && pr.catch) pr.catch(function(){ $('mPlay').classList.add('on'); });
-    cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+    shown = -1; setLine(calm.matches ? 999 : 0);
+    if (v.readyState < 3) wait(true);
+    var pr = v.play();            // 押した操作の中で呼ぶので、音が出ても自動再生にはならない
+    if (pr && pr.catch) pr.catch(function(err){
+      if (my !== token || !cur) return;            // 閉じた画面や前の試行の結果は無視する
+      if (err && err.name === 'AbortError') return;
+      showPlay();
+    });
+  }
+  function lock(on){
+    bg.forEach(function(el){ if (el) { if (on) el.setAttribute('inert', ''); else el.removeAttribute('inert'); } });
+    document.body.style.overflow = on ? 'hidden' : '';
   }
   function open(i, btn){
-    opener = btn; cur = P[i];
+    opener = btn; cur = P[i]; failed = false;
     $('mName').textContent = cur.name;
     $('mCard').textContent = cur.card;
     $('mBack').style.backgroundImage = 'url(img/pamera-meet/' + cur.key + '-last.jpg)';
     v.poster = 'img/pamera-meet/' + cur.key + '-first.jpg';
     v.src = 'img/pamera-meet/' + cur.key + '.mp4';
-    setLine(calm.matches ? 99 : 0);
     meet.classList.add('on');
-    document.body.style.overflow = 'hidden';
-    start();                       // 押した操作の中で再生するので、音が出ても自動再生にはならない
+    lock(true);
     $('mClose').focus({ preventScroll:true });
+    start();
   }
   function close(){
-    v.pause(); cancelAnimationFrame(raf);
-    v.removeAttribute('src'); v.load();
+    token++;
+    stopLoop(); wait(false);
+    v.pause();
+    v.removeAttribute('src'); v.removeAttribute('poster'); v.load();
     meet.classList.remove('on');
-    document.body.style.overflow = '';
+    $('mPlay').classList.remove('on'); $('mAfter').classList.remove('on'); $('mSay').textContent = '';
+    lock(false);
     cur = null;
     if (opener) opener.focus({ preventScroll:true });
   }
-  v.addEventListener('ended', function(){ if (!cur) return; setLine(99); $('mAfter').classList.add('on'); });
+  v.addEventListener('playing', function(){ if (!cur) return; wait(false); startLoop(); });
+  v.addEventListener('waiting', function(){ if (cur && !v.paused) wait(true); });
+  v.addEventListener('canplay', function(){ if (cur && v.paused) wait(false); });
+  v.addEventListener('pause', stopLoop);
+  v.addEventListener('seeked', function(){ if (cur) { setLine(calcN()); if (v.currentTime < cur.voice[0]) $('mSay').textContent = ''; } });
+  v.addEventListener('error', function(){
+    if (!cur || !v.getAttribute('src')) return;
+    failed = true; stopLoop(); showPlay();
+  });
+  v.addEventListener('ended', function(){
+    if (!cur) return;
+    stopLoop(); setLine(999); announce();
+    $('mAfter').classList.add('on');
+  });
   $('mClose').addEventListener('click', close);
-  $('mAgain').addEventListener('click', start);
-  $('mPlay').addEventListener('click', start);
+  $('mAgain').addEventListener('click', function(){ start(this); });
+  $('mPlay').addEventListener('click', function(){ start(this); });
   $('mSound').addEventListener('click', function(){
     sound = !sound; v.muted = !sound;
     this.textContent = sound ? '音 ON' : '音 OFF';
     this.setAttribute('aria-pressed', String(sound));
+  });
+  // 対面画面の中だけで Tab を循環させる
+  meet.addEventListener('keydown', function(e){
+    if (e.key !== 'Tab' || !cur) return;
+    var f = [].filter.call(meet.querySelectorAll('button'), function(b){ return b.offsetParent !== null && !b.disabled; });
+    if (!f.length) return;
+    var i = f.indexOf(document.activeElement);
+    if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
   });
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && cur) close(); });
   window.addEventListener('pagehide', function(){ if (cur) close(); });
