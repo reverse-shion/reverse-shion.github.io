@@ -534,7 +534,7 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
   function openReveal(c, fromEl, flip, back) {
     clearTimers();
     var my = ++seq;
-    bgDown = false;
+    bgDown = false; bgUp = false;
     var fx = !calm.matches;  // 演出するかどうかは、引いた時点で決める
     busy = true; phase = "open";
     lastFocus = back || (fromEl && fromEl.tagName === "BUTTON" ? fromEl : fan);
@@ -659,7 +659,7 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
     showResult(seq);
   }
   function resetAll() {
-    clearTimers(); clearFx(); release(); bgDown = false;
+    clearTimers(); clearFx(); release(); bgDown = false; bgUp = false;
     seq++;
     rv.classList.remove("on", "shown"); rv.hidden = true;
     lock(false);
@@ -690,10 +690,24 @@ h1 img{display:block;width:min(56vw,230px);height:auto;margin:0 auto;filter:drop
   $("rvClose").addEventListener("click", closeReveal);
   $("rvBack").addEventListener("click", closeReveal);
   /* 背景で閉じるのは、開いたあとに背景で押し始めた操作だけ（札を引いたタップの click では閉じない） */
-  rv.addEventListener("pointerdown", function (e) { bgDown = e.target === rv && phase === "open"; });
-  rv.addEventListener("pointercancel", function () { bgDown = false; });
+  /* 同じポインターが背景で押し始め、背景で離し、ほとんど動かなかったときだけ閉じる */
+  var bgId = null, bgAt = null, bgUp = false;
+  rv.addEventListener("pointerdown", function (e) {
+    bgDown = e.target === rv && phase === "open";
+    bgId = bgDown ? e.pointerId : null; bgAt = bgDown ? [e.clientX, e.clientY] : null; bgUp = false;
+  });
+  rv.addEventListener("pointermove", function (e) {
+    if (!bgDown || e.pointerId !== bgId) return;
+    if (Math.abs(e.clientX - bgAt[0]) + Math.abs(e.clientY - bgAt[1]) > 10) bgDown = false;
+  });
+  rv.addEventListener("pointerup", function (e) {
+    if (e.pointerId !== bgId) return;
+    bgUp = bgDown && e.target === rv && Math.abs(e.clientX - bgAt[0]) + Math.abs(e.clientY - bgAt[1]) <= 10;
+    bgDown = false;
+  });
+  rv.addEventListener("pointercancel", function () { bgDown = false; bgUp = false; });
   rv.addEventListener("click", function (e) {
-    var ok = bgDown && e.target === rv; bgDown = false;
+    var ok = bgUp && e.target === rv; bgUp = false; bgDown = false;
     if (ok) closeReveal();
   });
   document.addEventListener("keydown", function (e) {
