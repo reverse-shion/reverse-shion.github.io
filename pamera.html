@@ -225,8 +225,11 @@
     clearTimeout(stallTimer);
     var my = token;
     stallTimer = setTimeout(function(){
-      if (my !== token || !cur || v.readyState >= 3) return;
-      failed = true; stopLoop(); showPlay();
+      if (my !== token || !cur) return;
+      if (v.readyState >= 3) { wait(false); return; }   // データは足りている：輪だけ消す
+      failed = true; stopLoop();
+      v.pause();                                         // 元の再生要求を止め、押されるまで待つ
+      showPlay();
     }, STALL_MS);
   }
   function unwatch(){ clearTimeout(stallTimer); stallTimer = 0; }
@@ -283,7 +286,16 @@
     cur = null;
     if (opener) opener.focus({ preventScroll:true });
   }
-  v.addEventListener('playing', function(){ if (!cur) return; wait(false); startLoop(); });
+  v.addEventListener('playing', function(){
+    if (!cur) return;
+    wait(false);
+    if ($('mPlay').classList.contains('on')) {          // 念のため：再生が始まったら再試行の表示を片づける
+      failed = false;
+      moveFocusFrom($('mPlay'));
+      $('mPlay').classList.remove('on');
+    }
+    startLoop();
+  });
   v.addEventListener('waiting', function(){ if (cur && !v.paused) wait(true); });
   v.addEventListener('canplay', function(){ if (cur && v.paused) wait(false); });
   v.addEventListener('pause', stopLoop);
@@ -295,6 +307,7 @@
   });
   v.addEventListener('ended', function(){
     if (!cur) return;
+    wait(false);
     stopLoop(); setLine(999); announce();
     $('mAfter').classList.add('on');
   });
