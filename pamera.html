@@ -36,7 +36,7 @@
   .pm img{width:100%;height:100%;object-fit:cover;display:block}
   .pm:hover .face,.pm:focus-visible .face{transform:translateY(-4px);box-shadow:0 0 0 1px var(--gold),0 0 24px rgba(233,199,122,.35)}
   .pm:focus-visible{outline:none}
-  .pm .nm{display:block;margin-top:8px;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:13px;line-height:1.35;color:var(--gold)}
+  .pm .nm{display:block;margin-top:6px;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:13px;line-height:1.35;color:var(--gold)}
   .pm .cd{display:block;font-size:11px;opacity:.7;margin-top:2px}
 
   /* 対面画面 */
@@ -88,6 +88,11 @@
   .pm.hid .face{box-shadow:0 0 0 1px rgba(217,190,128,.22),0 8px 20px rgba(0,0,0,.4)}
   .pm.hid img{filter:brightness(.55) saturate(.7)}
   .pm.hid .nm{color:rgba(245,242,235,.55)}
+  /* ルビは漢字の間を広げないよう、上に重ねて置く */
+  .rb{position:relative;display:inline-block}
+  .rb .rt{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:-.1em;white-space:nowrap;font-size:.5em;line-height:1.2;letter-spacing:.04em;opacity:.85;font-family:"Hiragino Sans","Noto Sans JP",sans-serif}
+  .pm .nm:has(.rb){padding-top:.7em}
+  #meet .who .n:has(.rb){display:inline-block;padding-top:.6em}
   .pm.hid:hover .face,.pm.hid:focus-visible .face{transform:none;box-shadow:0 0 0 1px rgba(217,190,128,.5)}
   .pm .veil{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:8px;text-align:center;
     font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-size:12px;line-height:1.6;letter-spacing:.08em;color:#fff;
@@ -109,7 +114,7 @@
   <div class="grid" id="grid"></div>
 </main>
 
-<section id="meet" role="dialog" aria-modal="true" aria-labelledby="mName">
+<section id="meet" role="dialog" aria-modal="true" aria-label="Pamera">
   <div class="back" id="mBack" aria-hidden="true"></div>
   <div class="stage">
     <video id="mVideo" playsinline preload="auto"></video>
@@ -197,6 +202,18 @@
       ] },
     'sun':            { line:'まだ終わりじゃない、君の朝はここから始まる', voice:[1.6,6.4] }
   };
+  // 二つ名の読み（作者決定 2027-01-02）。世界は終幕まで出さないので入れない
+  var READ = {
+    'fool':'かざはじめ','magician':'おこしかぎ','high-priestess':'しじま','empress':'はなわ','emperor':'みくら',
+    'hierophant':'つぎしるべ','lovers':'ふたひびき','chariot':'ほしまとい','strength':'ししごころ','hermit':'よあかり',
+    'wheel-of-fortune':'めぐりわ','justice':'はかり','hanged-man':'さかさみ','death':'おわりあらた','temperance':'やわらぐながれ',
+    'devil':'いましめ','tower':'いかずち','star':'ほしいのり','moon':'まぼろしお','sun':'かがやくいのち','judgement':'よびざまし'
+  };
+  function rubyName(p){ // 「衡律のラメドル」→ 二つ名にだけルビ
+    var i = p.name.indexOf('の'), r = READ[p.key];
+    if (i < 1 || !r) return p.name;
+    return '<span class="rb">' + p.name.slice(0, i) + '<span class="rt" aria-hidden="true">' + r + '</span></span>' + p.name.slice(i);
+  }
   var HIDDEN_TEXT = 'まだ姿を現さない';
   var P = ALL.map(function(a){ var m = MEET[a[0]]; return { key:a[0], name:a[3], card:a[1] + '　' + a[2], cardJa:a[1], line:m && m.line, voice:m && m.voice, parts:m && m.parts }; });
   var $ = function(id){ return document.getElementById(id); };
@@ -211,7 +228,7 @@
     if (p.line) {
       b.className = 'pm';
       b.innerHTML = '<span class="face"><img src="tarot-breaker/img/card-index/' + p.key + '-s.webp" alt="" width="240" height="360" loading="lazy"></span>' +
-        '<span class="nm">' + p.name + '</span><span class="cd">' + p.cardJa + '</span>';
+        '<span class="nm">' + rubyName(p) + '</span><span class="cd">' + p.cardJa + '</span>';
       b.setAttribute('aria-label', p.name + '（' + p.cardJa + '）に会う');
       b.addEventListener('click', function(){ open(i, b); });
     } else {
@@ -313,7 +330,8 @@
   }
   function open(i, btn){
     opener = btn; cur = P[i]; failed = false;
-    $('mName').textContent = cur.name;
+    $('mName').innerHTML = rubyName(cur);
+    meet.setAttribute('aria-label', cur.name);
     $('mCard').textContent = cur.card;
     $('mBack').style.backgroundImage = 'url(img/pamera-meet/' + cur.key + '-last.jpg)';
     v.poster = 'img/pamera-meet/' + cur.key + '-first.jpg';
