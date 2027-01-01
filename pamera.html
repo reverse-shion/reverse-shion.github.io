@@ -135,6 +135,7 @@
   // 名前は公式サイト（Notion「07｜Pamera」準拠）の表記。voice は声が入っている秒（おおよそ）
   // カード番号順（0〜20）。名前は Notion「07｜Pamera」の表記。世界（21）は物語の最後まで出さない
   // 会えるPameraには line（作者のセリフ）と voice（声が入っている秒・おおよそ）を入れる。動画は img/pamera-meet/<key>.mp4
+  // セリフが何文もあるPameraは parts も入れる。1つの並びが窓に出る一文で、中身は [文字, 声の始まり, 声の終わり]
   var ALL = [
     ['fool','愚者','The Fool','風初のアレノン'],
     ['magician','魔術師','The Magician','起鍵のベルキス'],
@@ -163,10 +164,22 @@
     'high-priestess': { line:'無理に前を向かなくていい、今はただ自分の心を置いていかないで', voice:[1.4,8.3] },
     'empress':        { line:'愛されることはワガママじゃないよ', voice:[1.1,4.2] },
     'emperor':        { line:'守られる事は弱さじゃない', voice:[2.1,4.7] },
+    'wheel-of-fortune': { line:'決められた未来なんて、ただの幻想よ。運命の輪は、何度でも巡る。……その先は、キミが確かめなさい。', voice:[0.85,14.7],
+      parts:[
+        [['決められた未来なんて、\n',0.85,2.4],['ただの幻想よ。',3.3,4.5]],
+        [['運命の輪は、\n',6.2,7.3],['何度でも巡る。',8.3,9.4]],
+        [['……その先は、\n',11.1,12.0],['キミが確かめなさい。',13.3,14.7]]
+      ] },
+    'tower':          { line:'必死になって、すがって何になる。そんなもの、いつか壊れる。……本当に大切なものは、壊れた先に、見つかる。', voice:[0.2,14.8],
+      parts:[
+        [['必死になって、\n',0.2,1.45],['すがって何になる。',1.9,3.25]],
+        [['そんなもの、\n',4.3,5.25],['いつか壊れる。',5.65,6.65]],
+        [['……本当に大切なものは、\n',8.65,10.5],['壊れた先に、',11.7,13.15],['見つかる。',14.05,14.8]]
+      ] },
     'sun':            { line:'まだ終わりじゃない、君の朝はここから始まる', voice:[1.6,6.4] }
   };
   var HIDDEN_TEXT = 'まだ姿を現さない';
-  var P = ALL.map(function(a){ var m = MEET[a[0]]; return { key:a[0], name:a[3], card:a[1] + '　' + a[2], cardJa:a[1], line:m && m.line, voice:m && m.voice }; });
+  var P = ALL.map(function(a){ var m = MEET[a[0]]; return { key:a[0], name:a[3], card:a[1] + '　' + a[2], cardJa:a[1], line:m && m.line, voice:m && m.voice, parts:m && m.parts }; });
   var $ = function(id){ return document.getElementById(id); };
   var grid = $('grid'), meet = $('meet'), v = $('mVideo'), lineEl = $('mLine');
   var calm = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -198,7 +211,17 @@
 
   var shown = -1, token = 0, failed = false;
   var bg = [document.querySelector('.top'), document.querySelector('main')];
-  function fullText(){ return cur.line.replace(/、/g, '、\n'); }
+  var part = 0;
+  function partAt(t){ // いま窓に出す一文。次の一文の声が始まるまで、前の文を残す
+    var k = 0;
+    if (cur.parts) for (var i = 1; i < cur.parts.length; i++) if (t >= cur.parts[i][0][1]) k = i;
+    return k;
+  }
+  function fullText(){
+    if (cur.parts) return cur.parts[part].map(function(s){ return s[0]; }).join('');
+    return cur.line.replace(/、/g, '、\n');
+  }
+  function syncPart(t){ var k = partAt(t); if (k !== part) { part = k; shown = -1; } }
   function setLine(n){ // n 文字目まで見せる。残りは透明にして行の高さを保つ（読み上げは mSay に任せる）
     var t = fullText(); n = Math.max(0, Math.min(n, t.length));
     if (n === shown) return;
@@ -209,7 +232,11 @@
     lineEl.appendChild(a); lineEl.appendChild(r);
   }
   function calcN(){
+    syncPart(v.ended ? Infinity : (v.currentTime || 0));
     if (calm.matches) return 999;
+    if (cur.parts) return Math.round(cur.parts[part].reduce(function(n, s){
+      return n + s[0].length * Math.max(0, Math.min(1, ((v.currentTime || 0) - s[1]) / (s[2] - s[1])));
+    }, 0));
     var s = cur.voice[0], e = cur.voice[1], t = v.currentTime || 0;
     return Math.round(Math.max(0, Math.min(1, (t - s) / (e - s))) * fullText().length);
   }
@@ -252,7 +279,7 @@
       try { v.currentTime = 0; } catch (e) {}
     }
     v.muted = !sound;
-    shown = -1; setLine(calm.matches ? 999 : 0);
+    part = 0; shown = -1; setLine(calm.matches ? 999 : 0);
     if (v.readyState < 3) wait(true);
     var pr = v.play();            // 押した操作の中で呼ぶので、音が出ても自動再生にはならない
     if (pr && pr.catch) pr.catch(function(err){
@@ -310,6 +337,7 @@
   v.addEventListener('ended', function(){
     if (!cur) return;
     wait(false);
+    syncPart(Infinity);
     stopLoop(); setLine(999); announce();
     $('mAfter').classList.add('on');
   });
